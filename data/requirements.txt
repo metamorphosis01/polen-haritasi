@@ -1,2 +1,4 @@
 numpy>=2
 omfiles>=1.2
+fsspec
+urllib3>=2

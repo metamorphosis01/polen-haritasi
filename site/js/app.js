@@ -1,4 +1,4 @@
-import { indir, polen, yel, durum, yerel, ss, rahatSaat, AY, SAAT } from './veri.js';
+import { indir, gunlukAl, polen, yel, durum, yerel, ss, rahatSaat, AY, SAAT } from './veri.js';
 import { ESIK, KART, SOZ, seviye, seviyeAdi, basamak, olcek } from './seviye.js';
 import { BITKILER, TAHMINLI, bitki } from './bitkiler.js';
 import { aktif, arada, siradaki, mevsimYazi, ve, kk } from './mevsim.js';
@@ -36,14 +36,14 @@ const kisa = (b) => b.kisa || b.ad;
 const cipler = (ids, sec) => ids.map((id) => { const b = bitki(id); return dugme('bitki:' + id, id === sec, bitkiCiz(b.cizim, 30) + kisa(b), 'cip'); }).join('');
 const bant = () => (V.mod === 'ornek' ? `<div class="bant"><span>Örnek gün: ${yerel(V.ornek.bas).tarih} ${yerel(V.ornek.bas).yil}</span>${dugme('bugun', null, 'Bugüne dön', 'duz')}</div>` : '');
 
-async function ornekAc() { if (!V.ornek) V.ornek = await indir('data/ornek.json'); V.mod = 'ornek'; }
+async function ornekAc() { if (!V.ornek) V.ornek = await indir('data/ornek.json', true); V.mod = 'ornek'; }
 
 /** Günlük ilçe hesabı: yer ve kural bir kez, gün dosyası her seferinde okunur. */
 const HS = { yer: null, kural: null, gun: null, yil: null, yol: null };
 async function hesapYukle() {
   try {
     if (!HS.yer) [HS.yer, HS.kural] = await Promise.all(['ilceler', 'kural'].map((x) => jsonAl(x)));
-    HS.gun = GH.hazirla(HS.yer, HS.kural, await jsonAl('gunluk')); HS.yol ||= HS.gun.yer.map((c) => new Path2D(c[4] || ''));
+    HS.gun = GH.hazirla(HS.yer, HS.kural, await gunlukAl('data/hesap/gunluk.json')); HS.yol ||= HS.gun.yer.map((c) => new Path2D(c[4] || ''));
   } catch { /* dosya yoksa ekran saatlik ve aylık haritayla çalışır */ }
 }
 const jsonAl = async (x) => { const r = await fetch(`data/hesap/${x}.json`); if (!r.ok) throw new Error(r.status); return r.json(); };

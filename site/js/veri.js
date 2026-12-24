@@ -15,11 +15,25 @@ export function coz(d) {
   return { bas, kosu, adim: d.adim, kare: d.kare, g, w, polen, ruzgar, saatler: (d.kare - 1) * d.adim };
 }
 
-export async function indir(url) {
-  const r = await fetch(url, { cache: 'no-cache' });
-  if (!r.ok) throw new Error('indirilemedi ' + r.status);
-  return coz(await r.json());
+/** Uygulama paketi (APK) günlük dosyaları yayındaki siteden alır; sitede hep kendi adresi kullanılır. */
+export const YAYIN = 'https://metamorphosis01.github.io/polen-haritasi/';
+const paket = () => globalThis.location?.origin === 'https://localhost';
+const DEPO = 'polen-gunluk';
+const tamam = async (r) => { if (!r.ok) throw new Error('indirilemedi ' + r.status); return r.json(); };
+/** Her gün yenilenen dosya. Pakette sıra: yayındaki, son indirilen, paketin içindeki. */
+export async function gunlukAl(yol) {
+  if (paket()) {
+    try {
+      const r = await fetch(YAYIN + yol, { cache: 'no-cache', signal: AbortSignal.timeout(12000) }), d = await tamam(r.clone());
+      try { await (await caches.open(DEPO)).put(YAYIN + yol, r); } catch { /* depo kapalıysa yalnızca saklanmaz */ }
+      return d;
+    } catch { /* internet yok ya da site kapalı */ }
+    try { const r = await (await caches.open(DEPO)).match(YAYIN + yol); if (r) return await tamam(r); } catch { /* depo kapalı */ }
+  }
+  return tamam(await fetch(yol, { cache: 'no-cache' }));
 }
+/** sabit: pakette de içeriden okunan, değişmeyen dosya. */
+export const indir = async (yol, sabit) => coz(sabit ? await tamam(await fetch(yol)) : await gunlukAl(yol));
 
 function iki(a, o, g, r, c, f) {
   r = Math.max(0, Math.min(g.ny - 1, r)); c = Math.max(0, Math.min(g.nx - 1, c));
