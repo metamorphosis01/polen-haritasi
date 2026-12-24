@@ -8,12 +8,12 @@ const INK = '#17414A', DENIZ = '#CDEBF6', BUYUK = ['İstanbul', 'Ankara', 'İzmi
 const SIRA = ILLER.map((_, i) => i).sort((a, b) => ((BUYUK.indexOf(ILLER[a][0]) + 99) % 99.5) - ((BUYUK.indexOf(ILLER[b][0]) + 99) % 99.5));
 
 export class Harita {
-  /** al() -> {T, k (tahmini yoksa null), il, saat}; sec(ilNo) */
+  /** al() -> {T (rüzgar istenmiyorsa null), k (saatlik katman yoksa null), il, saat, dolgu(ilNo) -> renk (aylık katman)}; sec(ilNo) */
   constructor(kutu, al, sec) {
     this.kutu = kutu; this.al = al; this.sec = sec;
     this.a = document.createElement('canvas'); this.b = document.createElement('canvas'); this.b.className = 'ruzgar'; this.b.setAttribute('aria-hidden', 'true'); this.a.setAttribute('role', 'img');
     kutu.prepend(this.a, this.b);
-    this.yol = new Path2D(); for (const i of ILLER) this.yol.addPath(new Path2D(i[3]));
+    this.ily = ILLER.map((i) => new Path2D(i[3])); this.yol = new Path2D(); for (const y of this.ily) this.yol.addPath(y);
     this.pt = []; this.az = matchMedia('(prefers-reduced-motion: reduce)'); this.canli = true;
     this.bagla();
     this.ro = new ResizeObserver(() => this.boyut()); this.ro.observe(kutu); this.boyut();
@@ -61,20 +61,21 @@ export class Harita {
   }
   ciz() {
     if (!this.W || !this.v) return; this.sinir(); this.sabit = false;
-    const { T, k, il, saat } = this.al(), g = this.a.getContext('2d'), v = this.v, dp = this.dp;
+    const { T, k, il, saat, dolgu } = this.al(), g = this.a.getContext('2d'), v = this.v, dp = this.dp;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = DENIZ; g.fillRect(0, 0, this.a.width, this.a.height);
     g.setTransform(dp * v.s, 0, 0, dp * v.s, dp * (this.W / 2 - v.x * v.s), dp * (this.H / 2 - v.y * v.s)); g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 5 / v.s; g.stroke(this.yol);
     g.save(); g.clip(this.yol); g.fillStyle = '#EEF8E0'; g.fillRect(0, 0, EN, BOY);
     if (T && k) { const G = T.g; g.imageSmoothingEnabled = true; g.drawImage(this.alan(T, k, saat), X(G.lon0), Y(G.lat0), G.nx * G.d * S, G.ny * G.d * SY); }
+    if (dolgu) this.ily.forEach((y, i) => { g.fillStyle = dolgu(i); g.fill(y); });
     g.restore(); g.strokeStyle = 'rgba(70,120,110,.42)'; g.lineWidth = 0.8 / v.s; g.stroke(this.yol);
     g.setTransform(dp, 0, 0, dp, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'italic 700 14px Nunito, sans-serif'; g.fillStyle = '#2F6C80';
+    g.font = 'italic 400 13px "IBM Plex Sans", sans-serif'; g.fillStyle = '#2F6C80';
     for (const q of [['Karadeniz', 34.2, 42.6], ['Akdeniz', 31.4, 35.6], ['Ege', 26.15, 38.95]]) { const p = this.ek(X(q[1]), Y(q[2])); if (p[0] > 26) g.fillText(q[0], p[0], p[1]); }
     const dolu = [], y0 = this.ust || 0;
     for (const i of [il, ...SIRA.filter((i) => i !== il)]) {
       const c = ILLER[i], p = this.ek(X(c[2]), Y(c[1])), s = i === il; if (p[0] < 14 || p[0] > this.W - 14 || p[1] < (s ? 14 : y0) || p[1] > this.H - (s ? 6 : 46)) continue;
       if (!s && p[0] > this.W - 66 && p[1] < y0 + 116) continue;
-      g.font = (s ? '800 16px' : '700 13px') + ' Nunito, sans-serif'; const w = g.measureText(c[0]).width + 10, ky = p[1] - (s ? 40 : 14), b = [p[0] - w / 2, ky - 10, w, s ? 52 : 26];
+      g.font = (s ? '700 15px' : '600 12px') + ' "IBM Plex Sans", sans-serif'; const w = g.measureText(c[0]).width + 10, ky = p[1] - (s ? 40 : 14), b = [p[0] - w / 2, ky - 10, w, s ? 52 : 26];
       if (!s && dolu.some((d) => b[0] < d[0] + d[2] && d[0] < b[0] + b[2] && b[1] < d[1] + d[3] && d[1] < b[1] + b[3])) continue; dolu.push(b);
       if (s) { g.save(); g.translate(p[0], p[1] - 13); g.strokeStyle = INK; g.lineWidth = 1.2; for (let a = 0; a < 8; a++) { g.save(); g.rotate(a * Math.PI / 4); g.beginPath(); g.ellipse(0, -8.5, 4.2, 6.5, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.restore(); } g.fillStyle = '#FFD23F'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); g.stroke(); g.restore(); }
       else { g.fillStyle = INK; g.beginPath(); g.arc(p[0], p[1], 2.6, 0, 7); g.fill(); }

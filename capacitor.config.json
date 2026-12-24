@@ -1,0 +1,1 @@
+{"appId":"org.polenharitasi.deneme","appName":"Polen","webDir":"dist","backgroundColor":"#FFFFFFFF","android":{"path":"android","allowMixedContent":false,"webContentsDebuggingEnabled":false},"plugins":{"SystemBars":{"insetsHandling":"css","style":"LIGHT"}}}

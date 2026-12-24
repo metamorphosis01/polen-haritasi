@@ -5,3 +5,4 @@ __pycache__/
 e2e-out/
 android/
 dist/
+*.apk
