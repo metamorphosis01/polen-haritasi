@@ -1,6 +1,6 @@
 // Günün mesajı: düşük ve orta günlerde şakacı, çok yüksek günde açık ve ciddi. Bitkiler suçlanmaz.
 export const KARDES = 'Bitkiler düşmanımız değil, kardeşimiz. Bunu bilmeden yapıyorlar. Tedbir bizim elimizde.';
-export const cogul = (s) => { const u = [...s.toLocaleLowerCase('tr')].filter((c) => 'aıoueiöü'.includes(c)).pop(); return s + ('aıou'.includes(u) ? 'lar' : 'ler'); };
+export const cogul = (s) => { if (/l[ae]r[ıi]?$/.test(s)) return s; const u = [...s.toLocaleLowerCase('tr')].filter((c) => 'aıoueiöü'.includes(c)).pop(); return s + ('aıou'.includes(u) ? 'lar' : 'ler'); };
 const birles = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' ve ' + a[a.length - 1].toLocaleLowerCase('tr') : a[0]);
 /** s: 0-3 sınıf; adlar: en çok uçandan başlayarak kısa adlar; h: {yagmur, kar, ruzgar, sicaklik}; dun: dünün havası veya null */
 export function mesaj(s, adlar, h, dun, tohum = 0) {

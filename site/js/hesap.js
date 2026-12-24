@@ -7,7 +7,7 @@ export function hazirla(yer, kural, g) {
   if (!yer || yer.v !== 1 || !kural || !g || g.v !== 1 || !g.gunler?.length || !g.puan) throw new Error('hesap bozuk');
   const n = yer.ilceler.length, G = g.gunler.length, d = (s) => { const a = bayt(s); if (a.length !== n * G) throw new Error('hesap boyu'); return a; };
   const cozul = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, v && d(v)]));
-  return { yer: yer.ilceler, gunler: g.gunler, uretim: g.uretim, sinif: kural.sinif || [20, 50, 80], kural: kural.bitkiler || kural, puan: d(g.puan), polen: cozul(g.polen), hava: cozul(g.hava), kanit: Object.fromEntries(Object.entries(g.kanit || {}).map(([k, v]) => [k, bayt(v)])) };
+  return { yer: yer.ilceler, gunler: g.gunler, uretim: g.uretim, sinif: kural.sinif || [20, 50, 80], kural: Object.fromEntries((kural.bitkiler || []).map((b) => [b.id, b])), puan: d(g.puan), polen: cozul(g.polen), hava: cozul(g.hava), kanit: Object.fromEntries(Object.entries(g.kanit || {}).map(([k, v]) => [k, bayt(v)])) };
 }
 const al = (h, a, il, gun) => { const v = a?.[il * h.gunler.length + gun]; return v === undefined || v === YOK ? null : v; };
 export const puan = (h, i, g) => al(h, h.puan, i, g);

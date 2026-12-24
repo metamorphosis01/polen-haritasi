@@ -1,0 +1,71 @@
+import os, sys, json
+import numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import polen_model as pm, gunluk_hesap as gh
+
+K = [dict(id="x", a=130, k=3, en_erken=5, en_gec=330, s1=10, s2=12, esik=[15, 90, 1500], agirlik=1.0)]
+
+
+def kos(p=None, u=4.0, t=20.0, pay=(1.0, 1.0), xy=((0, 0), (40, 0)), gun=5):
+    n = gun * 8
+    h = dict(t=np.full((2, n), t), p=np.zeros((2, n)), rh=np.full((2, n), 50.0), u=np.full((2, n), u), v=np.zeros((2, n)))
+    if p is not None:
+        h["p"][:] = p
+    f = np.array(xy, float)[:, None] - np.array(xy, float)[None]
+    d = np.hypot(f[..., 0], f[..., 1])
+    return pm.calistir(h, 98 * 24, 3, np.array(pay)[:, None], np.full((2, 1), 100.0), K, [1.0], d, f / np.maximum(d, 1)[..., None], np.ones(2) * 500)
+
+
+def test_yagmurlu_gun_dusuk_sonraki_kuru_gun_yuksek():
+    p = np.zeros(40); p[16:24] = 2.0
+    islak, kuru = kos(p)[0, 0], kos()[0, 0]
+    assert islak[2] < 0.2 * kuru[2]
+    assert islak[3] > kuru[3]
+
+
+def test_ruzgar_artirir_soguk_keser():
+    assert kos(u=8)[0, 0, 0] > 1.2 * kos(u=0.5)[0, 0, 0]
+    assert kos(t=0)[0, 0].max() == 0
+
+
+def test_polen_ruzgarin_geldigi_ilceden_tasinir():
+    c = kos(pay=(1.0, 0.0), u=6)
+    assert c[1, 0].max() > 0
+    assert kos(pay=(1.0, 0.0), u=-6)[1, 0].max() == 0
+
+
+def test_sicak_yer_erken_acar():
+    t = pm.tepe_gunu(K, np.array([4.0, 12.0]))[:, 0]
+    assert t[0] - t[1] == 24
+
+
+def test_egri_toplami_bir_ve_yil_sonu_doner():
+    g = np.arange(1, 366)
+    assert abs(pm.egri(g, 130, 10, 12).sum() - 1) < 0.01
+    assert abs(pm.egri(g, 5, 10, 12).sum() - 1) < 0.01
+
+
+def test_puan_nab_sinirlarina_oturur():
+    p = pm.puan(np.array([[[0, 15, 90, 1500]]], float), K)
+    assert np.allclose(p[0, 0], [0, 20, 50, 80])
+
+
+def test_genel_puan_en_yuksek_bitkiden_dusuk_olmaz_yuzu_gecmez():
+    k = [dict(agirlik=1.0)] * 3
+    g = pm.genel_puan(np.array([[[60.0], [50.0], [0.0]]]), k)
+    assert 60 < g[0, 0] < 80
+    assert pm.genel_puan(np.full((1, 3, 1), 99.0), k)[0, 0] == 100
+
+
+def test_bilinmeyen_255_yazilir():
+    import base64
+    b = base64.b64decode(gh.b64(np.array([[0.0, 100.0]]), yok=np.array([[True, False]])))
+    assert list(b) == [255, 100]
+
+
+def test_sabit_ve_kural_uyumlu():
+    kl = os.path.join(os.path.dirname(__file__), "..")
+    s = np.load(os.path.join(kl, "sabit.npz")); k = json.load(open(os.path.join(kl, "kural.json"), encoding="utf-8"))["bitkiler"]
+    i = json.load(open(os.path.join(kl, "..", "..", "site", "data", "hesap", "ilceler.json"), encoding="utf-8"))["ilceler"]
+    assert s["pay"].shape == s["kanit"].shape == (len(i), len(k)) == (973, 32)
+    assert np.isfinite(s["pay"]).all() and (s["pay"][s["kanit"] == 0] == 0).all()

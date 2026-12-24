@@ -1,0 +1,963 @@
+{
+ "v": 1,
+ "sinif": [
+  20,
+  50,
+  80
+ ],
+ "sinif_ad": [
+  "Düşük",
+  "Orta",
+  "Yüksek",
+  "Çok yüksek"
+ ],
+ "aciklama": "tepe günü = a - k x (ocak-mayıs ortalama sıcaklığı); s1, s2: eğrinin öncesi ve sonrası genişliği (gün); esik: NAB düşük/orta/yüksek/çok yüksek sınırları (tane/m3); agirlik: genel puandaki ağırlık (TAHMİN, alerji uzmanı onaylamalı)",
+ "hava": {
+  "yagmur": "Saatte 0,5 mm ve üstü yağışta salım durur, havadaki polen iner.",
+  "ruzgar": "Rüzgar arttıkça salım artar (4 m/s ölçeği).",
+  "nem": "%50 üstünde azalır, %90 üstünde durma noktasına iner.",
+  "sicaklik": "1 derecenin altında salım yok, 10 derecede tam.",
+  "depo": "Yağmurlu günde açan çiçeğin poleni birikir, ilk kuru ve rüzgarlı günde boşalır.",
+  "tasima": "Havadaki polenin %35 kadarı rüzgarın estiği yöndeki komşu ilçelerden gelebilir (50 km ölçeği).",
+  "kesinlik": "Katsayılar tahmindir."
+ },
+ "kaynaklar": [
+  "Bıçakçı ve ark., Türkiye’de alerjenik polenler, Tablo I (bölge payları)",
+  "Şimşek ve ark. 2014, Türkiye Fenoloji Atlası (MGM)",
+  "Cınbırtoğlu, Türkiye İl-İlçe Ballı ve Polenli Bitkiler",
+  "GBIF.org (1 Aralık 2026) https://doi.org/10.15468/dl.kbnnz3",
+  "ESA WorldCover 2021",
+  "Copernicus ERA5, ECMWF açık tahmin (Open-Meteo arşivi)",
+  "İlçe sınırları: © OpenStreetMap katkıcıları, Overture Maps (ODbL)"
+ ],
+ "bitkiler": [
+  {
+   "id": "cam",
+   "ad": "Çam",
+   "kisa": "Çam",
+   "a": 162.1,
+   "k": 3.27,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 17.3,
+   "s2": 22.3,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Pinus",
+   "ay": [
+    4,
+    7
+   ],
+   "tepe": [
+    4,
+    5
+   ],
+   "kaynak": "12 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "servi",
+   "ad": "Servi, ardıç",
+   "kisa": "Servi",
+   "a": 122.0,
+   "k": 3.83,
+   "en_erken": 5,
+   "en_gec": 290,
+   "s1": 16.5,
+   "s2": 30.0,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 1.0,
+   "cins": "Cupressus Hesperocyparis Juniperus Platycladus Taxus",
+   "ay": [
+    2,
+    6
+   ],
+   "tepe": [
+    3,
+    4
+   ],
+   "kaynak": "12 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "mese",
+   "ad": "Meşe",
+   "kisa": "Meşe",
+   "a": 143.6,
+   "k": 2.24,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 13.9,
+   "s2": 14.5,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.7,
+   "cins": "Quercus",
+   "ay": [
+    4,
+    6
+   ],
+   "tepe": [
+    4,
+    5
+   ],
+   "kaynak": "10 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "cinar",
+   "ad": "Çınar",
+   "kisa": "Çınar",
+   "a": 130.5,
+   "k": 1.5,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 10.1,
+   "s2": 10.9,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 1.0,
+   "cins": "Platanus",
+   "ay": [
+    4,
+    5
+   ],
+   "tepe": [
+    4,
+    5
+   ],
+   "kaynak": "7 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "dut",
+   "ad": "Dut",
+   "kisa": "Dut",
+   "a": 141.0,
+   "k": 2.26,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 11.0,
+   "s2": 14.3,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.7,
+   "cins": "Morus",
+   "ay": [
+    4,
+    6
+   ],
+   "tepe": [
+    4,
+    5
+   ],
+   "kaynak": "7 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "zeytin",
+   "ad": "Zeytin",
+   "kisa": "Zeytin",
+   "a": 192,
+   "k": 4.7,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 8.8,
+   "s2": 14.9,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 1.0,
+   "cins": "Olea",
+   "ay": [
+    4,
+    7
+   ],
+   "tepe": [
+    5,
+    6
+   ],
+   "kaynak": "Türkiye Fenoloji Atlası",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "kavak",
+   "ad": "Kavak",
+   "kisa": "Kavak",
+   "a": 111.4,
+   "k": 1.67,
+   "en_erken": 5,
+   "en_gec": 290,
+   "s1": 11.6,
+   "s2": 9.9,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Populus",
+   "ay": [
+    3,
+    5
+   ],
+   "tepe": [
+    3,
+    4
+   ],
+   "kaynak": "4 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "hus",
+   "ad": "Huş",
+   "kisa": "Huş",
+   "a": 91.7,
+   "k": 1.5,
+   "en_erken": 5,
+   "en_gec": 290,
+   "s1": 13.6,
+   "s2": 20.0,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 1.0,
+   "cins": "Betula",
+   "ay": [
+    2,
+    4
+   ],
+   "tepe": [
+    3,
+    3
+   ],
+   "kaynak": "5 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "kizilagac",
+   "ad": "Kızılağaç",
+   "kisa": "Kızılağaç",
+   "a": 94.3,
+   "k": 2.7,
+   "en_erken": 5,
+   "en_gec": 290,
+   "s1": 5.5,
+   "s2": 20.5,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 1.0,
+   "cins": "Alnus",
+   "ay": [
+    2,
+    4
+   ],
+   "tepe": [
+    3,
+    3
+   ],
+   "kaynak": "4 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "findik",
+   "ad": "Fındık",
+   "kisa": "Fındık",
+   "a": 98,
+   "k": 6.1,
+   "en_erken": 5,
+   "en_gec": 290,
+   "s1": 11.1,
+   "s2": 11.0,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 1.0,
+   "cins": "Corylus",
+   "ay": [
+    1,
+    4
+   ],
+   "tepe": [
+    1,
+    3
+   ],
+   "kaynak": "Türkiye Fenoloji Atlası",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "disbudak",
+   "ad": "Dişbudak",
+   "kisa": "Dişbudak",
+   "a": 110.3,
+   "k": 5.5,
+   "en_erken": 5,
+   "en_gec": 290,
+   "s1": 12.6,
+   "s2": 17.6,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 1.0,
+   "cins": "Fraxinus",
+   "ay": [
+    1,
+    4
+   ],
+   "tepe": [
+    2,
+    3
+   ],
+   "kaynak": "6 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "sogut",
+   "ad": "Söğüt",
+   "kisa": "Söğüt",
+   "a": 130.0,
+   "k": 1.5,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 10.4,
+   "s2": 16.8,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Salix",
+   "ay": [
+    4,
+    5
+   ],
+   "tepe": [
+    4,
+    5
+   ],
+   "kaynak": "6 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "gurgen",
+   "ad": "Gürgen",
+   "kisa": "Gürgen",
+   "a": 123.0,
+   "k": 2.06,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 14.1,
+   "s2": 14.9,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.7,
+   "cins": "Carpinus",
+   "ay": [
+    3,
+    5
+   ],
+   "tepe": [
+    4,
+    4
+   ],
+   "kaynak": "6 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "ceviz",
+   "ad": "Ceviz",
+   "kisa": "Ceviz",
+   "a": 138.7,
+   "k": 1.5,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 10.0,
+   "s2": 16.1,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.7,
+   "cins": "Juglans",
+   "ay": [
+    4,
+    6
+   ],
+   "tepe": [
+    4,
+    5
+   ],
+   "kaynak": "5 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "akcaagac",
+   "ad": "Akçaağaç",
+   "kisa": "Akçaağaç",
+   "a": 100.5,
+   "k": 1.5,
+   "en_erken": 5,
+   "en_gec": 290,
+   "s1": 5.0,
+   "s2": 16.1,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.7,
+   "cins": "Acer",
+   "ay": [
+    3,
+    4
+   ],
+   "tepe": [
+    3,
+    4
+   ],
+   "kaynak": "3 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "kayin",
+   "ad": "Kayın",
+   "kisa": "Kayın",
+   "a": 138.4,
+   "k": 1.95,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 11.7,
+   "s2": 14.1,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Fagus",
+   "ay": [
+    4,
+    6
+   ],
+   "tepe": [
+    4,
+    5
+   ],
+   "kaynak": "3 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "kestane",
+   "ad": "Kestane",
+   "kisa": "Kestane",
+   "a": 190,
+   "k": 3,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 11.7,
+   "s2": 15.1,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.7,
+   "cins": "Castanea",
+   "ay": [
+    5,
+    7
+   ],
+   "tepe": [
+    6,
+    6
+   ],
+   "kaynak": "bitki listesindeki aylar (tahmin)",
+   "kesinlik": "tahmin"
+  },
+  {
+   "id": "fistik",
+   "ad": "Antep fıstığı, sakız",
+   "kisa": "Antep fıstığı",
+   "a": 148,
+   "k": 3,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 12,
+   "s2": 14,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Pistacia",
+   "ay": [
+    3,
+    6
+   ],
+   "tepe": [
+    4,
+    5
+   ],
+   "kaynak": "bitki listesindeki aylar (tahmin)",
+   "kesinlik": "tahmin"
+  },
+  {
+   "id": "karaagac",
+   "ad": "Karaağaç",
+   "kisa": "Karaağaç",
+   "a": 115.0,
+   "k": 4.26,
+   "en_erken": 5,
+   "en_gec": 290,
+   "s1": 5.0,
+   "s2": 6.0,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Ulmus",
+   "ay": [
+    2,
+    4
+   ],
+   "tepe": [
+    3,
+    4
+   ],
+   "kaynak": "3 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "cayir",
+   "ad": "Çayır otları ve tahıllar",
+   "kisa": "Çayır otları ve tahıllar",
+   "a": 171.3,
+   "k": 1.69,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 29.0,
+   "s2": 30.0,
+   "tur": "cimen",
+   "esik": [
+    5,
+    20,
+    200
+   ],
+   "agirlik": 1.0,
+   "cins": "Poaceae",
+   "ay": [
+    4,
+    8
+   ],
+   "tepe": [
+    5,
+    6
+   ],
+   "kaynak": "12 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "horozibigi",
+   "ad": "Sirken, horozibiği",
+   "kisa": "Sirken",
+   "a": 220.8,
+   "k": 0.0,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 28.1,
+   "s2": 30.0,
+   "tur": "ot",
+   "esik": [
+    10,
+    50,
+    500
+   ],
+   "agirlik": 0.7,
+   "cins": "Amaranthaceae",
+   "ay": [
+    6,
+    9
+   ],
+   "tepe": [
+    8,
+    8
+   ],
+   "kaynak": "11 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "isirgan",
+   "ad": "Isırgan, yapışkan otu",
+   "kisa": "Isırgan",
+   "a": 196.8,
+   "k": 5.64,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 24.3,
+   "s2": 30.0,
+   "tur": "ot",
+   "esik": [
+    10,
+    50,
+    500
+   ],
+   "agirlik": 1.0,
+   "cins": "Urtica Parietaria",
+   "ay": [
+    3,
+    8
+   ],
+   "tepe": [
+    5,
+    6
+   ],
+   "kaynak": "6 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "sinirotu",
+   "ad": "Sinirotu",
+   "kisa": "Sinirotu",
+   "a": 184.5,
+   "k": 1.25,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 20.0,
+   "s2": 25.9,
+   "tur": "ot",
+   "esik": [
+    10,
+    50,
+    500
+   ],
+   "agirlik": 0.7,
+   "cins": "Plantago",
+   "ay": [
+    5,
+    8
+   ],
+   "tepe": [
+    6,
+    6
+   ],
+   "kaynak": "8 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "pelin",
+   "ad": "Pelin",
+   "kisa": "Pelin",
+   "a": 215,
+   "k": -6.5,
+   "en_erken": 60,
+   "en_gec": 272,
+   "s1": 16,
+   "s2": 14,
+   "tur": "ot",
+   "esik": [
+    10,
+    50,
+    500
+   ],
+   "agirlik": 1.0,
+   "cins": "Artemisia",
+   "ay": [
+    8,
+    10
+   ],
+   "tepe": [
+    8,
+    9
+   ],
+   "kaynak": "3 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "pitrak",
+   "ad": "Pıtrak",
+   "kisa": "Pıtrak",
+   "a": 258,
+   "k": 0,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 22,
+   "s2": 22,
+   "tur": "ot",
+   "esik": [
+    10,
+    50,
+    500
+   ],
+   "agirlik": 0.7,
+   "cins": "Xanthium",
+   "ay": [
+    8,
+    10
+   ],
+   "tepe": [
+    9,
+    9
+   ],
+   "kaynak": "bitki listesindeki aylar (tahmin)",
+   "kesinlik": "tahmin"
+  },
+  {
+   "id": "labada",
+   "ad": "Labada, kuzukulağı",
+   "kisa": "Labada",
+   "a": 178.9,
+   "k": 2.93,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 16.2,
+   "s2": 20.9,
+   "tur": "ot",
+   "esik": [
+    10,
+    50,
+    500
+   ],
+   "agirlik": 0.7,
+   "cins": "Rumex",
+   "ay": [
+    4,
+    7
+   ],
+   "tepe": [
+    5,
+    6
+   ],
+   "kaynak": "6 şehrin polen sayımı",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "ambrosia",
+   "ad": "Ambrosia",
+   "kisa": "Ambrosia",
+   "a": 247,
+   "k": 0,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 12,
+   "s2": 14,
+   "tur": "ot",
+   "esik": [
+    10,
+    50,
+    500
+   ],
+   "agirlik": 1.0,
+   "cins": "Ambrosia",
+   "ay": [
+    8,
+    9
+   ],
+   "tepe": [
+    9,
+    9
+   ],
+   "kaynak": "bitki listesindeki aylar (tahmin)",
+   "kesinlik": "tahmin"
+  },
+  {
+   "id": "elma",
+   "ad": "Meyve ağaçları (elma, kiraz, erik, badem)",
+   "kisa": "Meyve ağaçları",
+   "a": 130,
+   "k": 3.2,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 10,
+   "s2": 14,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Prunus Malus Pyrus Cydonia",
+   "ay": [
+    3,
+    5
+   ],
+   "tepe": [
+    3,
+    4
+   ],
+   "kaynak": "Türkiye Fenoloji Atlası",
+   "kesinlik": "veriye dayalı"
+  },
+  {
+   "id": "okaliptus",
+   "ad": "Okaliptüs",
+   "kisa": "Okaliptüs",
+   "a": 225,
+   "k": 0,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 18,
+   "s2": 20,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Eucalyptus",
+   "ay": [
+    7,
+    9
+   ],
+   "tepe": [
+    8,
+    8
+   ],
+   "kaynak": "bitki listesindeki aylar (tahmin)",
+   "kesinlik": "tahmin"
+  },
+  {
+   "id": "ihlamur",
+   "ad": "Ihlamur",
+   "kisa": "Ihlamur",
+   "a": 196,
+   "k": 3,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 10,
+   "s2": 11,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Tilia",
+   "ay": [
+    5,
+    7
+   ],
+   "tepe": [
+    6,
+    7
+   ],
+   "kaynak": "bitki listesindeki aylar (tahmin)",
+   "kesinlik": "tahmin"
+  },
+  {
+   "id": "sedir",
+   "ad": "Sedir",
+   "kisa": "Sedir",
+   "a": 280,
+   "k": 0,
+   "en_erken": 60,
+   "en_gec": 330,
+   "s1": 16,
+   "s2": 18,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Cedrus",
+   "ay": [
+    9,
+    11
+   ],
+   "tepe": [
+    10,
+    10
+   ],
+   "kaynak": "bitki listesindeki aylar (tahmin)",
+   "kesinlik": "tahmin"
+  },
+  {
+   "id": "funda",
+   "ad": "Funda (püren)",
+   "kisa": "Funda",
+   "a": 112,
+   "k": 3,
+   "en_erken": 60,
+   "en_gec": 290,
+   "s1": 18,
+   "s2": 20,
+   "tur": "agac",
+   "esik": [
+    15,
+    90,
+    1500
+   ],
+   "agirlik": 0.4,
+   "cins": "Erica",
+   "ay": [
+    2,
+    5
+   ],
+   "tepe": [
+    3,
+    4
+   ],
+   "kaynak": "bitki listesindeki aylar (tahmin)",
+   "kesinlik": "tahmin"
+  }
+ ]
+}
