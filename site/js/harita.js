@@ -9,8 +9,8 @@ const SIRA = ILLER.map((_, i) => i).sort((a, b) => ((BUYUK.indexOf(ILLER[a][0]) 
 
 export class Harita {
   /** al() -> {T (rüzgar istenmiyorsa null), k (saatlik katman yoksa null), il, saat, dolgu(ilNo) -> renk (aylık katman), ilce: {yol: Path2D[], renk(i), sec, yer} (günlük hesap)}; sec(ilNo veya ilçeNo) */
-  constructor(kutu, al, sec) {
-    this.kutu = kutu; this.al = al; this.sec = sec;
+  constructor(kutu, al, sec, uzerinde) {
+    this.uzerinde = uzerinde; this.kutu = kutu; this.al = al; this.sec = sec;
     this.a = document.createElement('canvas'); this.b = document.createElement('canvas'); this.b.className = 'ruzgar'; this.b.setAttribute('aria-hidden', 'true'); this.a.setAttribute('role', 'img');
     kutu.prepend(this.a, this.b);
     this.ily = ILLER.map((i) => new Path2D(i[3])); this.yol = new Path2D(); for (const y of this.ily) this.yol.addPath(y);
@@ -27,7 +27,7 @@ export class Harita {
     this.W = r.width; this.H = r.height; this.dp = Math.min(2, devicePixelRatio || 1);
     for (const c of [this.a, this.b]) { c.width = Math.round(this.W * this.dp); c.height = Math.round(this.H * this.dp); }
     this.fit = Math.min(this.W / EN, this.H / BOY) * 0.96;
-    if (!this.v) { this.v = { x: EN / 2, y: BOY / 2, s: this.fit }; if (this.W < 600) { this.v.s = 2.5 * this.W / EN; this.git(this.al().il, false); } }
+    if (!this.v) { this.v = { x: EN / 2, y: BOY / 2, s: this.fit }; if (this.W < 600 && !this.al().tum) { this.v.s = 2.5 * this.W / EN; this.git(this.al().il, false); } }
     this.pt = Array.from({ length: Math.round(Math.min(650, this.W * this.H / 580)) }, () => ({ o: 9e9 }));
     this.ciz();
   }
@@ -40,16 +40,18 @@ export class Harita {
     const v = this.v; v.s = Math.max(this.fit, Math.min(this.fit * 7, v.s)); const w = this.W / 2 / v.s, h = this.H / 2 / v.s, p = 12;
     v.x = w * 2 >= EN ? EN / 2 : Math.max(w - p, Math.min(EN - w + p, v.x)); v.y = h * 2 >= BOY ? BOY / 2 : Math.max(h - p - (this.ust || 0) / v.s, Math.min(BOY - h + p, v.y));
   }
+  ilceBul(n) { const { ilce } = this.al(), g = this.b.getContext('2d'), px = (n[0] - this.W / 2) / this.v.s + this.v.x, py = (n[1] - this.H / 2) / this.v.s + this.v.y; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const no = ilce.yol.findIndex((y) => g.isPointInPath(y, px, py)); g.restore(); return no; }
   bagla() {
     const e = this.a, bas = new Map(); let m = 0, d0 = 0, s0 = 0;
     const yer = (a) => { const r = e.getBoundingClientRect(); return [a.clientX - r.left, a.clientY - r.top]; };
     e.addEventListener('pointerdown', (a) => { e.setPointerCapture?.(a.pointerId); bas.set(a.pointerId, yer(a)); if (bas.size === 1) m = 0; else { m = 99; const [p, q] = [...bas.values()]; d0 = Math.hypot(p[0] - q[0], p[1] - q[1]); s0 = this.v.s; } });
     e.addEventListener('pointermove', (a) => {
-      const o = bas.get(a.pointerId); if (!o) return; const n = yer(a);
+      const o = bas.get(a.pointerId); if (!o) { if (this.uzerinde && a.pointerType === 'mouse') { const n = yer(a); this.uzerinde(this.ilceBul(n), n); } return; } const n = yer(a);
       if (bas.size === 1) { m += Math.hypot(n[0] - o[0], n[1] - o[1]); if (m < 6) return; this.v.x -= (n[0] - o[0]) / this.v.s; this.v.y -= (n[1] - o[1]) / this.v.s; bas.set(a.pointerId, n); this.oynadi(); }
       else { bas.set(a.pointerId, n); const [p, q] = [...bas.values()]; if (d0 > 10) { this.v.s = s0 * Math.hypot(p[0] - q[0], p[1] - q[1]) / d0; this.oynadi(); } }
     });
-    const son = (a) => { const n = bas.get(a.pointerId); if (!n) return; if (a.type === 'pointerup' && bas.size === 1 && m < 6) { let en = 44, no = -1; const { ilce } = this.al(); if (ilce) { const g = this.b.getContext('2d'), px = (n[0] - this.W / 2) / this.v.s + this.v.x, py = (n[1] - this.H / 2) / this.v.s + this.v.y; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); no = ilce.yol.findIndex((y) => g.isPointInPath(y, px, py)); g.restore(); } else ILLER.forEach((c, i) => { const p = this.ek(X(c[2]), Y(c[1])), d = Math.hypot(p[0] - n[0], p[1] - n[1]); if (d < en) { en = d; no = i; } }); if (no >= 0) this.sec(no); } bas.delete(a.pointerId); };
+    e.addEventListener('pointerleave', () => this.uzerinde?.(-1));
+    const son = (a) => { const n = bas.get(a.pointerId); if (!n) return; if (a.type === 'pointerup' && bas.size === 1 && m < 6) { let en = 44, no = -1; const { ilce } = this.al(); if (ilce) no = this.ilceBul(n); else ILLER.forEach((c, i) => { const p = this.ek(X(c[2]), Y(c[1])), d = Math.hypot(p[0] - n[0], p[1] - n[1]); if (d < en) { en = d; no = i; } }); if (no >= 0) this.sec(no); } bas.delete(a.pointerId); };
     e.addEventListener('pointerup', son); e.addEventListener('pointercancel', son);
     e.addEventListener('wheel', (a) => { a.preventDefault(); const [x, y] = yer(a), v = this.v, px = (x - this.W / 2) / v.s + v.x, py = (y - this.H / 2) / v.s + v.y; v.s = Math.max(this.fit, Math.min(this.fit * 7, v.s * Math.exp(-a.deltaY * 0.0015))); v.x = px - (x - this.W / 2) / v.s; v.y = py - (y - this.H / 2) / v.s; this.oynadi(); }, { passive: false });
   }

@@ -25,6 +25,7 @@ const I = {
  "minus": "<path d=\"M5 12h14\"></path>",
  "info": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"></circle><path d=\"M12 11v5M12 8v.1\"></path>",
  "gps": "<circle cx=\"12\" cy=\"12\" r=\"6\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.5\"></circle><path d=\"M12 2.5V6M12 18v3.5M2.500 12H6M18 12h3.500\"></path>",
+ "ruz": "<path d=\"M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.500 2.500 0 1 1-2.500 2.500\"></path>",
  "swap": "<path d=\"M4 8h14l-3.500-3.500M20 16H6l3.500 3.500\"></path>",
  "back": "<path d=\"M19 12H5M11 6l-6 6 6 6\"></path>"
 };
