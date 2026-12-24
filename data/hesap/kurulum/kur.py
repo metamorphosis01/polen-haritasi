@@ -104,7 +104,9 @@ kay=(NG>0)|KB|atk
 kn[:]=1;kn[(near.astype(int)@(NG>0).astype(int)>0)|(near.astype(int)@KB.astype(int)>0)]=2;kn[kay]=3
 pay=base*np.clip(fac,.08,3);
 # bölge payı ~0 ve kayıt yok -> bilinmiyor
-yok=(kn==1)&(base<.05);kn[yok]=0;pay[yok]=0
+yok=(kn==1)&(base<.05)
+for q in('zeytin','findik','okaliptus'): yok[:,ids.index(q)]|=kn[:,ids.index(q)]==1   # atlasta ve kayıtlarda yoksa bölge ortalaması kullanılmaz
+kn[yok]=0;pay[yok]=0
 pay[(kn>=2)]=np.maximum(pay,.02)[kn>=2]
 c['bolge']=rg
 keep=~c.index.isin(drop);kp=np.where(keep)[0]

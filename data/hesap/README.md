@@ -27,7 +27,7 @@ Bölge payları (Bıçakçı ve ark. Tablo I), bitki kayıtları (GBIF, 154 bin 
 | Bitki | Mevsim ortası farkı | Günden güne uyum (r) | Hava katılmazsa |
 |---|---|---|---|
 | Çayır | 4 gün | 0,72 | 0,01 |
-| Zeytin | 6 gün | 0,40 | 0,03 |
+| Zeytin | 8 gün | 0,42 | 0,03 |
 | Ambrosia | 10 gün | 0,11 | 0,05 |
 | Kızılağaç | 20 gün | 0,09 | 0,12 |
 | Huş | 25 gün | 0,29 | -0,03 |
