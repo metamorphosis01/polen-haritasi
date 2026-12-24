@@ -2,7 +2,9 @@
 const SURUM = 'gelistirme';
 const DOSYA = ['./'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open('polen-' + SURUM).then((c) => c.addAll(DOSYA.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('polen-') && x !== 'polen-' + SURUM && x !== 'polen-veri').map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+// Yeni sürüm gelince açık sayfalar hemen yenilenir; günlük yazılıyorsa dokunulmaz.
+const yenile = async (eski) => { await self.clients.claim(); if (!eski) return; for (const c of await self.clients.matchAll({ type: 'window' })) if (!c.url.includes('#gunluk')) c.navigate(c.url).catch(() => {}); };
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('polen-') && x !== 'polen-' + SURUM && x !== 'polen-veri').map((x) => caches.delete(x)))).then((s) => yenile(s.length > 0))));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (u.pathname.includes('/data/')) {

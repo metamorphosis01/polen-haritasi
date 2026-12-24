@@ -9,6 +9,10 @@ const RGB = [[238, 248, 224], [221, 243, 200], [255, 226, 122], [255, 174, 66], 
 /** Değerin beş basamaklı ölçekteki yeri, 0-1. */
 export function konum(b, v) { let i = 0; while (i < 3 && v > b[i + 1]) i++; return (i + Math.max(0, Math.min(1, (v - b[i]) / (b[i + 1] - b[i])))) / 4; }
 export function tonla(b, v) { const p = konum(b, v) * 4, i = Math.min(3, Math.floor(p)); return RGB[i].map((q, j) => q + (RGB[i + 1][j] - q) * (p - i)); }
+/** Rüzgar (km/s) ve yağış (mm) renkleri: tek ton, açıktan koyuya. */
+const tek = (R, b) => { const f = (v) => { let i = 0; while (i < R.length - 2 && v > b[i + 1]) i++; const p = Math.max(0, Math.min(1, (v - b[i]) / (b[i + 1] - b[i]))); return R[i].map((q, j) => q + (R[i + 1][j] - q) * p); }; f.b = b; f.serit = (ad, d) => `${ad}<div class="r" style="background:linear-gradient(90deg,${R.map((c) => `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`).join()}),#fff"></div><div class="t">${d.map((v) => { let i = 0; while (i < b.length - 2 && v > b[i + 1]) i++; return `<span style="left:${(((i + (v - b[i]) / (b[i + 1] - b[i])) / (b.length - 1)) * 100).toFixed(1)}%">${String(v).replace('.', ',')}</span>`; }).join('')}</div>`; return f; };
+export const ruzgarRengi = tek([[246, 251, 252, 200], [196, 228, 238, 215], [126, 189, 212, 225], [62, 142, 178, 230], [24, 88, 126, 235]], [0, 10, 25, 45, 70]);
+export const yagisRengi = tek([[255, 255, 255, 0], [206, 224, 250, 170], [132, 170, 236, 215], [66, 108, 206, 230], [38, 52, 142, 240]], [0, 0.3, 2, 6, 15]);
 export const basamak = (k) => { const e = ESIK[k]; return [0, e[0] * 0.6, e[0] * 1.7, e[1] * 1.5, e[2] * 1.4]; };
 export const renk = (k, v) => tonla(basamak(k), v);
 /** Ölçek kutusu: başlık, renk şeridi ve gerçek yerlerinde değerler. */

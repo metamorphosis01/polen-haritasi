@@ -15,7 +15,7 @@ class Fake:
         s = b.CAMS if m == "cams_europe" else b.IFS
         r = np.arange(rows[0], rows[1])
         a = np.repeat(np.repeat((s["lat0"] + s["dlat"] * r)[:, None, None], cols[1] - cols[0], 1), s["chunk"], 2).astype(float)
-        if m == "ecmwf_ifs025": a = np.full_like(a, 5.0 if "_u_" in var else -2.0)
+        if m == "ecmwf_ifs025": a = np.full_like(a, 1.5 if var == "precipitation" else 5.0 if "_u_" in var else -2.0)
         if var == "ragweed_pollen": a[:] = 0.1
         if self.bad == var: a[3, 3, :] = np.nan
         return a
@@ -54,3 +54,9 @@ def test_bad_run_keeps_old_file(tmp_path, monkeypatch):
     assert b.main(["--out", str(out), "--now", NOW.isoformat()]) == 1 and out.read_text() == "eski"
     monkeypatch.setattr(b, "Remote", lambda c: Fake())
     assert b.main(["--out", str(out), "--now", NOW.isoformat()]) == 0 and json.loads(out.read_text())["v"] == 1
+
+
+def test_rain_grid_and_units():
+    d = b.build(NOW, Fake()); g = d["yagisIzgara"]
+    r = (np.frombuffer(base64.b64decode(d["yagis"]), np.uint8).reshape(d["kare"], g["ny"], g["nx"]) / 24.0) ** 2
+    assert abs(r - 1.5).max() < 0.06

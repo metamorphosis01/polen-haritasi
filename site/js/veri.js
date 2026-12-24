@@ -12,7 +12,9 @@ export function coz(d) {
   }
   const ruzgar = coz64(d.ruzgar), bas = Date.parse(d.bas), kosu = Date.parse(d.kosu);
   if (ruzgar.length !== d.kare * 2 * w.ny * w.nx || !(bas > 0) || !(kosu > 0)) throw new Error('eksik veri');
-  return { bas, kosu, adim: d.adim, kare: d.kare, g, w, polen, ruzgar, saatler: (d.kare - 1) * d.adim };
+  let yagis = null, y = d.yagisIzgara;
+  if (d.yagis) { yagis = coz64(d.yagis); if (!y || yagis.length !== d.kare * y.ny * y.nx) throw new Error('eksik yağış verisi'); }
+  return { yagis, y, bas, kosu, adim: d.adim, kare: d.kare, g, w, polen, ruzgar, saatler: (d.kare - 1) * d.adim };
 }
 
 /** Uygulama paketi (APK) günlük dosyaları yayındaki siteden alır; sitede hep kendi adresi kullanılır. */
@@ -52,6 +54,14 @@ export function polen(T, k, la, lo, saat) {
 export function yel(T, la, lo, saat) {
   const [i, m] = zaman(T, saat), g = T.w, n = g.ny * g.nx, r = (g.lat0 - la) / g.d, c = (lo - g.lon0) / g.d;
   return [0, 1].map((q) => iki(T.ruzgar, (2 * i + q) * n, g, r, c, wf) * (1 - m) + iki(T.ruzgar, (2 * i + 2 + q) * n, g, r, c, wf) * m);
+}
+
+const rf = (q) => (q / 24) ** 2;
+/** mm / 3 saat; dosyada yağış yoksa null */
+export function yagis(T, la, lo, saat) {
+  if (!T.yagis) return null;
+  const [i, m] = zaman(T, saat), g = T.y, n = g.ny * g.nx, r = (g.lat0 - la) / g.d, c = (lo - g.lon0) / g.d;
+  return iki(T.yagis, i * n, g, r, c, rf) * (1 - m) + iki(T.yagis, (i + 1) * n, g, r, c, rf) * m;
 }
 
 /** Verinin şu anki durumu. simdi: bas'tan bu yana geçen saat. */

@@ -28,12 +28,13 @@ const acik = async (s) => new Uint8Array(await new Response(new Blob([bayt(s)]).
 /** Yılın her günü. Dosyada sıkıştırılmış durur: polen (ilçe*bitki+sıra)*gün, 2'ye bölünmüş. Sonuç hazirla() ile aynı biçimde. */
 export async function yilHazirla(gun, y) {
   if (!y || y.v !== 2 || !y.gun || !y.puan || !y.polen) throw new Error('yıl dosyası bozuk');
-  const n = gun.yer.length, G = y.gun, K = y.bitkiler.length, [p, q, ...hv] = await Promise.all([y.puan, y.polen, y.hava.yagmur, y.hava.kar, y.hava.ruzgar, y.hava.sicaklik].map(acik));
+  const n = gun.yer.length, G = y.gun, K = y.bitkiler.length, [p, q, ...hv] = await Promise.all([y.puan, y.polen, y.hava.yagmur, y.hava.kar, y.hava.ruzgar, y.hava.sicaklik, ...(y.hava.u ? [y.hava.u, y.hava.v] : [])].map(acik));
+  const [tepe, pay] = y.acma ? await Promise.all([y.acma.tepe, y.acma.pay].map(acik)) : [];
   if (p.length !== n * G || q.length !== n * K * G || hv.some((x) => x.length !== n * G)) throw new Error('yıl dosyası boyu');
   const polen = {};
   y.bitkiler.forEach((id, k) => { const a = polen[id] = new Uint8Array(n * G), kn = gun.kanit[id]; for (let i = 0; i < n; i++) { if (kn && !kn[i]) { a.fill(YOK, i * G, (i + 1) * G); continue; } const o = (i * K + k) * G; for (let g = 0; g < G; g++) a[i * G + g] = q[o + g] * 2; } });
   const bas = Date.parse(y.bas + 'T00:00:00Z');
-  return { ...gun, gunler: Array.from({ length: G }, (_, g) => new Date(bas + g * 864e5).toISOString().slice(0, 10)), puan: p, polen, hava: { yagmur: hv[0], kar: hv[1], ruzgar: hv[2], sicaklik: hv[3] } };
+  return { ...gun, acma: tepe ? { ids: y.bitkiler, tepe: new Uint16Array(tepe.buffer), pay } : null, gunler: Array.from({ length: G }, (_, g) => new Date(bas + g * 864e5).toISOString().slice(0, 10)), puan: p, polen, hava: { yagmur: hv[0], kar: hv[1], ruzgar: hv[2], sicaklik: hv[3] }, esinti: hv[4] ? { u: hv[4], v: hv[5] } : null };
 }
 const katman = (h, k) => (k === 'puan' ? h.puan : h.polen[k]);
 /** O gün ülkede en az "orta" uçan bitkiler, en çok ilçede olandan aza: [{id, ilce}] */
@@ -52,3 +53,22 @@ export function neden(v, x, dun) {
   if (x.yagmur >= 0.5) return 'Hafif yağış poleni biraz azaltıyor.'; if (x.ruzgar >= 14.4) return 'Kuru ve rüzgarlı: polen kolayca yayılıyor.'; if (x.sicaklik < 8) return 'Hava serin, polen yavaş çıkıyor.';
   return 'Kuru ve sakin bir gün: polen havada, ama uzağa az taşınıyor.';
 }
+
+/** Günün ortalama rüzgarı: ilçe değerlerinden ızgaraya, (enlem, boylam) -> [doğuya, kuzeye] m/s. Yön verisi yoksa null. */
+const IZ = { la: 42.4, lo: 25.4, d: 0.4, ny: 18, nx: 50 }; let izAg = null;
+export function esinti(h, g) {
+  if (!h.esinti) return null; const { la, lo, d, ny, nx } = IZ, G = h.gunler.length;
+  if (izAg?.yer !== h.yer) izAg = { yer: h.yer, w: Array.from({ length: ny * nx }, (_, k) => { const y = la - Math.floor(k / nx) * d, x = lo + (k % nx) * d; const l = h.yer.map((c, i) => [Math.hypot(c[2] - y, (c[3] - x) * 0.77) + 0.05, i]).sort((a, b) => a[0] - b[0]).slice(0, 4), t = l.reduce((a, q) => a + 1 / q[0], 0); return l.map(([m, i]) => [i, 1 / m / t]); }) };
+  const a = izAg.w.map((l) => { let u = 0, v = 0; for (const [i, w] of l) { u += w * (h.esinti.u[i * G + g] - 128) / 8; v += w * (h.esinti.v[i * G + g] - 128) / 8; } return [u, v]; });
+  return (y, x) => { const r = Math.max(0, Math.min(ny - 1.001, (la - y) / d)), c = Math.max(0, Math.min(nx - 1.001, (x - lo) / d)), i = Math.floor(r), j = Math.floor(c), p = r - i, q = c - j, o = (k) => (a[i * nx + j][k] * (1 - q) + a[i * nx + j + 1][k] * q) * (1 - p) + (a[(i + 1) * nx + j][k] * (1 - q) + a[(i + 1) * nx + j + 1][k] * q) * p; return [o(0), o(1)]; };
+}
+
+/** İlçenin çiçeklenme takvimi: yıllık payı en yüksek bitkiler [{id, pay (%), bas, son (yılın günü), kanit}] */
+export function acmaTakvimi(h, i, say = 12) {
+  if (!h.acma) return []; const { ids, tepe, pay } = h.acma, K = ids.length;
+  return ids.map((id, k) => { const b = h.kural[id] || {}, t = tepe[i * K + k]; return { id, pay: (pay[i * K + k] / 25) ** 2, bas: Math.max(0, t - 1.6 * (b.s1 || 12)), son: Math.min(365, t + 1.6 * (b.s2 || 12)), kanit: h.kanit[id]?.[i] ?? 0 }; }).filter((x) => x.pay > 0).sort((a, b) => b.pay - a.pay).slice(0, say);
+}
+/** İlçede o gün en çok uçan bitki, ilçe sırasıyla; hiç yoksa null. */
+export function onde(h, g) { const G = h.gunler.length, k = Object.entries(h.polen); return h.yer.map((_, i) => { let en = 0, n = null; for (const [id, a] of k) { const v = a[i * G + g]; if (v !== YOK && v > en) { en = v; n = id; } } return n; }); }
+/** Yılın bir gününün çevresindeki (±gen gün) ortalama; hava tahmini olmayan tarihler için. ay-gün: 'AA-GG' */
+export function donemOrtalamasi(h, k, i, ayGun, gen = 7) { const a = katman(h, k), G = h.gunler.length, m = Math.max(0, h.gunler.findIndex((x) => x.slice(5) >= ayGun)); let t = 0, n = 0; for (let g = Math.max(0, m - gen); g <= Math.min(G - 1, m + gen); g++) { const v = a[i * G + g]; if (v !== undefined && v !== YOK) { t += v; n++; } } return n ? Math.round(t / n) : null; }

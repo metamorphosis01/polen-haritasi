@@ -13,3 +13,9 @@ Türkiye için ücretsiz polen haritası. Reklam, üyelik ve takip yok.
 İlçe sınırları © OpenStreetMap katkıcıları (ODbL). Diğer kaynaklar uygulamanın Hakkında sayfasında.
 
 Düşük, orta ve yüksek sınırları örnektir; yayından önce alerji uzmanı onayı gerekir.
+
+## Sabit dosyalar
+
+- `data/yol_agi.py`: Natural Earth yollarından `site/data/yollar.json` (Yol sayfası)
+- `data/komsu.py`: komşu ülke sınırları, `site/js/komsu.js`
+- `data/yil_dosyasi.py`: `site/data/hesap/yil-2026.json`

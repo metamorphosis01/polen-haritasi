@@ -8,7 +8,8 @@ TR = dt.timezone(dt.timedelta(hours=3))
 STEP = 3  # saat
 # Çıktı ızgaraları: kuzeyden güneye, batıdan doğuya
 PG = dict(lat0=42.4, lon0=25.4, d=0.2, ny=35, nx=99)
-WG = dict(lat0=42.5, lon0=25.5, d=0.5, ny=15, nx=41)
+WG = dict(lat0=48.0, lon0=19.0, d=0.5, ny=37, nx=67)  # komşu ülkeler ve denizler de
+RG = dict(lat0=48.0, lon0=19.0, d=0.4, ny=46, nx=83)
 # Kaynak ızgaraları (ilk satırın enlemi, enlem adımının işareti)
 CAMS = dict(lat0=71.95, lon0=-24.95, dlat=-0.1, dlon=0.1, chunk=193, dt=1)
 IFS = dict(lat0=-90.0, lon0=-180.0, dlat=0.25, dlon=0.25, chunk=104, dt=3)
@@ -22,6 +23,11 @@ def encode_pollen(a):
 
 def encode_wind(a):
     return np.clip(np.round(a * 4) + 128, 0, 255).astype(np.uint8)
+
+
+def encode_rain(a):
+    """mm/3 saat, karekök ölçekli."""
+    return np.clip(np.round(np.sqrt(np.maximum(a, 0)) * 24), 0, 255).astype(np.uint8)
 
 
 def axis(g):
@@ -60,6 +66,13 @@ def validate_wind(a):
         raise ValueError("rüzgar: eksik değer var")
     if np.abs(a).max() > 75 or np.abs(a).max() < 0.1:
         raise ValueError("rüzgar: olmayacak değer")
+
+
+def validate_rain(a):
+    if not np.isfinite(a).all():
+        raise ValueError("yağış: eksik değer var")
+    if a.min() < -0.5 or a.max() > 400:
+        raise ValueError("yağış: olmayacak değer")
 
 
 def frames_for(now, data_end):
@@ -132,9 +145,12 @@ def build(now, api):
     uv = [read_frames(api, "ecmwf_ifs025", f"wind_{k}_component_10m", IFS, WG, hours) for k in "uv"]
     w = np.stack(uv, axis=1)
     validate_wind(w)
+    rain = read_frames(api, "ecmwf_ifs025", "precipitation", IFS, RG, hours)
+    validate_rain(rain)
     return dict(v=1, uretim=now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 kosu=iso(mc["last_run_initialisation_time"] // 3600), bas=iso(hours[0]), adim=STEP, kare=len(hours),
-                izgara=PG, ruzgarIzgara=WG, polen=pollen, ruzgar=b64(encode_wind(w)))
+                izgara=PG, ruzgarIzgara=WG, polen=pollen, ruzgar=b64(encode_wind(w)),
+                yagisIzgara=RG, yagis=b64(encode_rain(rain)))
 
 
 def write(doc, out):
