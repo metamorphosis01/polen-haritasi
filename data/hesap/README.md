@@ -15,22 +15,43 @@
 | testler/, kurulum/ | Denemeler; tabloları kuran betikler |
 
 ## Veriye dayanan
-Bölge payları (Bıçakçı ve ark. Tablo I), bitki kayıtları (GBIF, 154 bin tekil kayıt), kitapçık, Fenoloji Atlası (zeytin, fındık, meyve dönemleri), 14 şehrin polen dönemleri, ERA5/ECMWF hava verisi.
+Bölge payları (Bıçakçı ve ark. Tablo I), bitki kayıtları (GBIF, 154 bin tekil kayıt), kitapçık, Fenoloji Atlası (zeytin, fındık, meyve dönemleri), 19 şehrin polen dönemleri, servinin doğal alanları (hrcak 462383), ERA5/ECMWF hava verisi.
 
 ## Tahmin olan
 - Bölge payını ilçeye dağıtma (kayıt yoğunluğu, orman/tarım/yerleşim oranı). "Bölge tahmini" yazan satırlarda ilçede kayıt yok.
 - Rüzgar, yağmur, nem, taşınma katsayıları; bitki ağırlıkları (alerji uzmanı onaylamalı).
-- Dönemi yalnız listedeki aydan alınanlar: ambrosia, pıtrak, fıstık, ıhlamur, okaliptüs, sedir, funda, kestane.
+- Dönemi yalnız listedeki aydan alınanlar: fıstık, ıhlamur, funda. Az sayıda ölçüme dayananlar: pelin (4 şehir), pıtrak ve ambrosia (2), okaliptüs ve sedir (1).
+- Isırgangillerde sıcak ilçelere (ocak-mayıs ortalaması 10-13 derece) mart başında ikinci bir tepe eklendi (`erken` alanı). Aydın ölçümüne dayanır, miktarı tahmindir.
+- Çınar payı 0,6 ile çarpıldı: dört şehirde (Aydın, Denizli, Antalya, İstanbul) hesap ölçümün 1,4-3,2 katıydı.
 - Yıllık toplam polen ülke genelinde 21.000 tane·gün/m3 alındı; şehirlerde 9.000-89.000 arası ölçülmüş.
 
 ## Sınama (2026, CAMS Avrupa polen modeline karşı; CAMS de bir modeldir)
 | Bitki | Mevsim ortası farkı | Günden güne uyum (r) | Hava katılmazsa |
 |---|---|---|---|
-| Çayır | 4 gün | 0,72 | 0,01 |
-| Zeytin | 8 gün | 0,42 | 0,03 |
-| Ambrosia | 10 gün | 0,11 | 0,05 |
-| Kızılağaç | 20 gün | 0,09 | 0,12 |
-| Huş | 25 gün | 0,29 | -0,03 |
-| Pelin | 51 gün | 0,04 | 0,08 |
+| Çayır | 6 gün | 0,72 | 0,01 |
+| Zeytin | 8 gün | 0,42 | 0,01 |
+| Ambrosia | 7 gün | 0,12 | 0,07 |
+| Huş | 4 gün | 0,34 | 0,09 |
+| Kızılağaç | 24 gün | 0,07 | -0,03 |
+| Pelin | 27 gün | 0,13 | -0,07 |
 
-Son dördü zayıf. Atlastan alınan tepe günü, şehir polen sayımlarıyla zeytinde ortalama 6 gün (4 şehir), fındıkta 11 gün (5 şehir) fark verdi. 5 şehrin aylık dağılımıyla örtüşme ortalama %68 (79 bitki-şehir çifti; o şehrin tepe günü çoğu bitkide dışarıda bırakıldı, eğri genişliği bırakılmadı). Günlük gerçek polen sayımıyla henüz sınanmadı.
+Kızılağaç ve pelin zayıf; ambrosia ve huşun günlük iniş çıkışları da zayıf.
+
+**Hesapta hiç kullanılmamış ölçümlerle sınama (24 Aralık 2026):** İstanbul, Denizli, Aydın, Kırklareli, Posof ve Büyükorhan'dan 45 bitki-şehir çiftinde önceki hesabın çiçeklenme günü ortalama 17, ortanca 15 gün şaştı. Bu ölçümler sonra hesaba katıldı (hata 14 güne indi, ama artık bağımsız sınama değildir).
+
+**Ege Üniversitesi haftalık bülteni, İzmir, 23-29 Mart 2026:** ölçüm servi yüksek, ısırgangiller yüksek, buğdaygiller orta. Hesap aynı haftada servi orta, ısırgangiller düşük, çayır düşük. Yani İzmir'de o hafta düşük kaldı; tek hafta olduğu için ayar yapılmadı.
+
+Atlastan alınan tepe günü şehir sayımlarıyla zeytinde ortalama 7 gün (6 şehir), fındıkta 13 gün (6 şehir) fark verdi. 5 şehrin aylık dağılımıyla örtüşme ortalama %67 (79 çift). Günlük gerçek polen sayımıyla henüz sınanmadı.
+
+## Arıyla tozlaşan bitkiler
+Meyve ağaçları, ıhlamur, okaliptüs, funda, söğüt, kestane ve akçaağaç havaya az polen verir ya da hem rüzgar hem arıyla tozlaşır. Hiçbiri 2026'da puanı 20'nin üstünde olan bir ilçe-günde birinci sıraya çıkmadı; en çok 3 puan ekledi (kestane). Ağırlıkları değiştirilmedi.
+
+## 24 Aralık 2026'da eklenen kaynaklar
+- Güvensen ve ark. 2013, Turk J Bot 37:74-84 (Denizli)
+- Turk J Bot 44(5), 2020 (Aydın); 35(1), 2011 (Kırklareli); 39(1), 2015 (Büyükorhan)
+- Zemmer, Dahl, Galán 2022, Aerobiologia 38:195-215 (İstanbul)
+- PMC12255752 (Posof)
+- hrcak.srce.hr/file/462383, Tablo 1 (doğal servilikler)
+- polenalerji.ege.edu.tr (İzmir haftalık bülteni), polenalerji.ankara.edu.tr (Ankara günlük düzeyi)
+
+Resimli Türkiye Florası'nın yayımlanmış ciltlerinde 32 grubun ağaç ve otlarından bölüm yok (yalnız horozibiğigillerden Alternanthera). Davis'in kitabı kullanılmadı.

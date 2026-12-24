@@ -69,3 +69,11 @@ def test_sabit_ve_kural_uyumlu():
     i = json.load(open(os.path.join(kl, "..", "..", "site", "data", "hesap", "ilceler.json"), encoding="utf-8"))["ilceler"]
     assert s["pay"].shape == s["kanit"].shape == (len(i), len(k)) == (973, 32)
     assert np.isfinite(s["pay"]).all() and (s["pay"][s["kanit"] == 0] == 0).all()
+
+
+def test_isirgan_sicak_ilcede_mart_basinda_da_acar():
+    k = [dict(a=190.0, k=4.0, en_erken=5, en_gec=290, erken=dict(pay=0.7, tepe=62, s1=30, s2=25, isi=[10, 13]))]
+    t = pm.tepe_gunu(k, np.array([5.0, 14.0])); s1 = np.array([24.0]); s2 = np.array([30.0])
+    e = np.array([pm.acma(g, t, k, s1, s2)[:, 0] for g in range(1, 366)])
+    assert e[61, 1] > 20 * e[61, 0]
+    assert abs(e[:, 1].sum() - 1) < 0.02

@@ -91,6 +91,16 @@ for j,(i_,ad,gen,_) in enumerate(G):
     pat=set(KITAP.get(i_,'').split('|'))
     KB[:,j]=[any(pat&{b.strip() for b in str(r.bitkiler).split(';')} for r in kit.get(i,[])) for i in range(n)]
 fac=np.clip(fac,.4,2.2)
+# Yayınlardan yerler. servi: doğal servilikler (hrcak 462383, Tablo 1); cinar: makalelerde adı geçen ilçeler
+SERVI=[(36.765,28.185),(37.665,27.168),(37.049,27.651),(36.515,29.118),(36.582,29.335),(37.199,31.135),(36.602,30.485),(36.499,30.418),(36.582,30.535),(36.449,30.418),(36.282,29.368),(36.749,30.435),(36.082,32.918),(36.399,33.801),(36.215,33.435),(36.149,33.335)]
+CINAR={('Gaziantep','Şahinbey'),('Gaziantep','Nizip'),('Gaziantep','Şehitkamil'),('Gaziantep','İslahiye'),('Antalya','Kemer'),('Antalya','Korkuteli'),('Isparta','Sütçüler'),('Isparta','Yenişarbademli'),('Hatay','Defne'),('İstanbul','Fatih'),('İstanbul','Beşiktaş'),('İstanbul','Kadıköy'),('İstanbul','Tuzla'),('İstanbul','Pendik'),('İstanbul','Sarıyer'),('Bursa','Osmangazi')}
+LIT=np.zeros((n,len(G)),bool);js,jc=ids.index('servi'),ids.index('cinar')
+for la_,lo_ in SERVI:
+    q=idr[int((42.5-la_)/.005),int((lo_-25.5)/.005)]-1
+    if q<0: q=int(np.argmin((c.enlem-la_)**2+((c.boylam-lo_)*.8)**2))
+    LIT[q,js]=True
+LIT[:,jc]=[(a,b) in CINAR for a,b in zip(c.il,c.ad)];print('yayın yeri',c.ad[LIT[:,js]].tolist(),LIT[:,jc].sum(),len(CINAR))
+fac[LIT[:,js],js]*=1.3
 def rel(x,p): m=(RW.T@x)/RW.sum(0);return np.clip((x+.02)/(RW@m+.02),.05,6)**p
 for j,i_ in enumerate(ids):
     if i_ in('cam','mese','kayin','gurgen','kestane','kizilagac','ihlamur','sedir','hus'): fac[:,j]*=np.clip(rel(c.orman.values,.5),.35,1.8)
@@ -100,9 +110,10 @@ for j,i_ in enumerate(ids):
     if i_=='zeytin': fac[:,j]*=np.clip(.1+1.5*at['Zeytin'],.1,1.4)
     if i_=='findik': fac[:,j]*=np.clip(.35+1.0*at['Fındık'],.35,1.35)
 atk=np.zeros_like(KB);atk[:,ids.index('zeytin')]=at['Zeytin']>.1;atk[:,ids.index('findik')]=at['Fındık']>.1;atk[:,ids.index('cayir')]=atk[:,ids.index('elma')]=True
-kay=(NG>0)|KB|atk
-kn[:]=1;kn[(near.astype(int)@(NG>0).astype(int)>0)|(near.astype(int)@KB.astype(int)>0)]=2;kn[kay]=3
-pay=base*np.clip(fac,.08,3);
+kay=(NG>0)|KB|atk|LIT
+kn[:]=1;kn[(near.astype(int)@(NG>0).astype(int)>0)|(near.astype(int)@(KB|LIT).astype(int)>0)]=2;kn[kay]=3
+pay=base*np.clip(fac,.08,3);pay[:,ids.index('cinar')]*=.6  # Aydın, Denizli, Antalya ve İstanbul ölçümlerinin 1,4-3,2 katı çıkıyordu
+
 # bölge payı ~0 ve kayıt yok -> bilinmiyor
 yok=(kn==1)&(base<.05)
 for q in('zeytin','findik','okaliptus'): yok[:,ids.index(q)]|=kn[:,ids.index(q)]==1   # atlasta ve kayıtlarda yoksa bölge ortalaması kullanılmaz

@@ -34,6 +34,19 @@ def egri(gun, tepe, s1, s2):
     return np.exp(-0.5 * (x / s) ** 2) / (np.sqrt(np.pi / 2) * (s1 + s2))
 
 
+def acma(gun, tepe, kural, s1, s2):
+    """Bitkilerin o günkü çiçek açma payı [D, G]. "erken" alanı olan grup sıcak ilçede ikinci, erken bir tepe yapar
+    (ısırgangillerde duvar fesleğeni). İlçe sıcaklığı tepe gününden geri bulunur."""
+    e = egri(gun, tepe, s1[None], s2[None])
+    for g, k in enumerate(kural):
+        q = k.get("erken")
+        if q:
+            isi = (k["a"] - tepe[:, g]) / k["k"]
+            pay = q["pay"] * np.clip((isi - q["isi"][0]) / (q["isi"][1] - q["isi"][0]), 0, 1)
+            e[:, g] = (1 - pay) * e[:, g] + pay * egri(gun, q["tepe"], q["s1"], q["s2"])
+    return e
+
+
 def tasima(uzaklik_km, yon, alan, u, v):
     """Günün rüzgarına göre komşu ilçelerden gelen pay. yon[d, j]: j'den d'ye doğru birim vektör."""
     cekirdek = alan[None, :] * np.exp(-uzaklik_km / 50.0)
@@ -64,7 +77,7 @@ def calistir(hava, saat0, dt, pay, tepe, kural, olcek, uzaklik, yon, alan, isinm
     for g in range(ng):
         yer = np.zeros((D, G), "f4")
         gun = (saat0 + g * 24) / 24 + 1
-        acan = (pay * egri(gun, tepe, s1[None], s2[None]) * dt / 24).astype("f4")
+        acan = (pay * acma(gun, tepe, kural, s1, s2) * dt / 24).astype("f4")
         for i in range(ad):
             n = g * ad + i
             depo = depo * curume + acan
