@@ -70,5 +70,10 @@ export function acmaTakvimi(h, i, say = 12) {
 }
 /** İlçede o gün en çok uçan bitki, ilçe sırasıyla; hiç yoksa null. */
 export function onde(h, g) { const G = h.gunler.length, k = Object.entries(h.polen); return h.yer.map((_, i) => { let en = 0, n = null; for (const [id, a] of k) { const v = a[i * G + g]; if (v !== YOK && v > en) { en = v; n = id; } } return n; }); }
+/** Rüzgarın geldiği yanda (15-90 km) en yüksek puanlı ilçe: {i, v, km} veya null. w: [doğuya, kuzeye] m/s */
+export function ruzgarUstu(h, i, g, w) {
+  const b = Math.hypot(w[0], w[1]); if (b < 0.8) return null; const c = h.yer[i]; let en = null;
+  h.yer.forEach((d, k) => { const x = (d[3] - c[3]) * 111.3 * Math.cos(c[2] * Math.PI / 180), y = (d[2] - c[2]) * 111.3, m = Math.hypot(x, y); if (m < 15 || m > 90 || -(x * w[0] + y * w[1]) / m / b < 0.86) return; const v = puan(h, k, g); if (v !== null && (!en || v > en.v)) en = { i: k, v, km: Math.round(m) }; }); return en;
+}
 /** Yılın bir gününün çevresindeki (±gen gün) ortalama; hava tahmini olmayan tarihler için. ay-gün: 'AA-GG' */
 export function donemOrtalamasi(h, k, i, ayGun, gen = 7) { const a = katman(h, k), G = h.gunler.length, m = Math.max(0, h.gunler.findIndex((x) => x.slice(5) >= ayGun)); let t = 0, n = 0; for (let g = Math.max(0, m - gen); g <= Math.min(G - 1, m + gen); g++) { const v = a[i * G + g]; if (v !== undefined && v !== YOK) { t += v; n++; } } return n ? Math.round(t / n) : null; }

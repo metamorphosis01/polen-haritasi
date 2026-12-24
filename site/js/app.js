@@ -11,6 +11,7 @@ import { BOLGE, ilBolge, yogun, havada, dolgu, kat, BASAMAK, BASAMAK_HEPSI } fro
 import * as GH from './hesap.js';
 import { mesaj, KARDES } from './mesaj.js';
 import { Harita } from './harita.js';
+import { acilis, SABLON } from './acilis.js';
 import { bitkiCiz, simge, papatya, HAP, TIK } from './cizim.js';
 
 let bellek = null; try { bellek = window.localStorage; } catch { /* kapalı olabilir */ }
@@ -61,12 +62,13 @@ const yilAc = async () => (HS.yil ||= await GH.yilHazirla(HS.gun, await jsonAl('
 let kapat = null, simdikiYenile = () => {};
 
 /* ---------- Karşılama ---------- */
+/** Açılış: ilk yüklemede zaten canlı olan ekranı kullanır, sonradan gelinirse yeniden kurar. */
 function karsilama() {
-  const m = (c, b, s) => `<li class="yan">${bitkiCiz(c, 46)}<div><strong class="b">${b}</strong><span class="sub">${s}</span></div></li>`;
-  ekran.innerHTML = `<div class="sayfa karsila"><svg class="tepe" viewBox="0 0 390 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C70 20 150 20 220 62S340 84 390 40V190H0z" fill="#CBEBB4"/><path d="M0 110C90 70 180 120 260 100S350 74 390 92V190H0z" fill="#A9DB8E"/></svg>
-  ${papatya(150)}<h1>Bahar sana da<br>iyi gelsin</h1><p class="sub">Türkiye'nin polenini her gün gösterir. Ücretsizdir, üyelik istemez.</p>
-  <ul>${m('cayir', 'Günün polenini bil', 'Polen her gün değişir. Planını ona göre yaparsın.')}${m('zeytin', 'Küçük önlem, rahat gün', 'Cam ne zaman açılır, yürüyüşe ne zaman çıkılır, söyleriz.')}${m('servi', 'Erken fark et', 'Tedavi edilmeyen polen alerjisi astıma dönebilir. Notlarını doktoruna göster.')}</ul>
-  <p class="kucuk">${KARDES}</p><a class="buyuk" href="#alerjenlerim">Başlayalım ${simge('arr')}</a></div>`;
+  let ac = globalThis.POLEN_ACILIS; globalThis.POLEN_ACILIS = null;
+  if (!ac || !$('.acilis')) { ekran.innerHTML = SABLON; ac = acilis($('.acilis')); }
+  if (A.tanisti) { const b = $('.acilis .buyuk'); b.href = '#harita'; b.firstChild.textContent = 'Bugünün haritasını aç '; }
+  const bug = () => { const g = HS.gun ? GH.bugunSira(HS.gun, Date.now()) : -1; if (g < 0 || !A.tanisti) return; const n = ilceNo(), p = GH.puan(HS.gun, n, g), e = $('.ac-bug'); if (p === null || !e) return; const s = GH.sinif(HS.gun, p); e.hidden = false; e.style.borderLeftColor = SERIT[s]; e.innerHTML = `Bugün <strong>${HS.gun.yer[n][0]}, ${HS.gun.yer[n][1]}: ${p}/100, ${['düşük', 'orta', 'yüksek', 'çok yüksek'][s]}</strong>`; };
+  bug(); simdikiYenile = bug; kapat = () => ac.kapat();
 }
 
 /* ---------- Alerjenlerim ---------- */
@@ -190,6 +192,8 @@ const YON = ['Kuzey', 'Kuzeydoğu', 'Doğu', 'Güneydoğu', 'Güney', 'Güneybat
 /** Rüzgarın estiği yön; [u, v] m/s */
 const yonAdi = (w) => YON[Math.round(((Math.atan2(-w[0], -w[1]) * 180) / Math.PI + 360) / 45) % 8];
 const kms = (w) => Math.hypot(w[0], w[1]) * 3.6;
+/** Rüzgarın komşudan ne getirebileceği. */
+const getiren = (h, n, g, w) => { const u = w && GH.ruzgarUstu(h, n, g, w); return u && u.v >= 10 ? `<p class="getir">${simge('ruz', 20)}<span>Rüzgar <strong>${kk(yonAdi(w))}</strong> yönünden geliyor. O yanda en yüksek puan ${h.yer[u.i][0]}: <strong>${u.v}/100</strong>, ${u.km} km ötede.</span></p>` : ''; };
 const akisDugme = () => `<button type="button" class="akd" id="ak"></button>`;
 /** Rüzgar akışını açıp kapatan düğme; cihazda hareket kapalı olsa da elle başlatılabilir. */
 function akisBagla(hr) { const e = $('#ak'), ciz = () => { const v = hr.akar(); e.innerHTML = simge('ruz', 20) + (v ? 'Akışı durdur' : 'Rüzgarı akıt'); e.setAttribute('aria-pressed', v); }; e.onclick = () => { hr.akisSec(!hr.akar()); A.akis = Harita.akis; ayarYaz(); ciz(); }; ciz(); }
@@ -229,7 +233,7 @@ function gunEkrani() {
     yaz($('#pn'), `<div class="durum veri" style="border-left-color:${p === null ? '#E3E8EA' : SERIT[s]}"><div><p style="font-weight:600">${y[0]}, ${y[1]}</p><h1>${p === null ? 'Puan yok' : `${p}<small>/100</small> ${['Düşük', 'Orta', 'Yüksek', 'Çok yüksek'][s]}`}</h1></div>
     <p class="msj">${p === null ? 'Bu ilçe için bugün hesap yapılamadı.' : mesaj(s, l.filter((x) => x.v >= (l[0].v || 0) * 0.5).map((x) => adi(x.id)), hv, dun, n * 7 + g)}</p>
     <dl class="hv"><div><dt>Rüzgar${saatli ? ', ' + ss(z.saat) : ''}</dt><dd>${w ? `${Math.round(saatli ? kms(w) : hv.ruzgar)} km/s` : yz(hv.ruzgar, 'km/s')}</dd><dd class="kc">${w && kms(w) > 1 ? yonAdi(w) : ''}</dd></div><div><dt>Yağış, gün</dt><dd>${yz(hv.yagmur, 'mm', hv.yagmur && hv.yagmur < 10 ? 1 : 0)}</dd></div><div><dt>Sıcaklık, gün</dt><dd>${yz(hv.sicaklik, '°C')}</dd></div></dl>
-    <div id="gr">${grafik()}</div>
+    ${getiren(h, n, g, w)}<div id="gr">${grafik()}</div>
     ${l.length ? `<div><p class="birim">Puanı yapan bitkiler (0-100)</p><div class="hava">${l.slice(0, 6).map((x) => dugme('gk:' + x.id, null, `<span>${adi(x.id)}</span><em>${x.v}</em><u><i class="t" style="width:${Math.max(1, x.v)}%"></i></u><small>${ZAYIF.includes(x.id) ? 'zayıf tahmin' : KANIT[x.kanit] || ''}</small>`)).join('')}</div></div>` : ''}
     ${benim.length ? `<p class="kucuk"><strong>Senin bitkilerin:</strong> ${benim.map((x) => `${kk(adi(x.id))} ${x.v}`).join(', ')}</p>` : ''}
     <a class="buyuk orta" href="#korunma">${simge('umb')}Bugün ne yapmalıyım?</a>${dugme('yil', null, yil ? 'Bugüne dön' : "2026'yı gün gün izle", 'ikinci')}
@@ -300,7 +304,7 @@ function neredeEkrani() {
   };
   let yk = '', ys = ''; const yilCiz = () => { const a = N.k + N.ilce; if (a !== yk) { yk = a; const c = GH.cizgi(h, N.k, N.ilce), G = c.length; ys = `<svg viewBox="0 0 ${G} 100" preserveAspectRatio="none" role="img" aria-label="Yıl boyunca günlük değerler"><path d="M0 50H${G}M0 80H${G}M0 20H${G}" stroke="#D9EAEE" vector-effect="non-scaling-stroke"/><path d="M0 100${c.map((v, g) => `V${100 - (v ?? 0)}H${g + 1}`).join('')}V100Z" fill="#D9681D"/></svg>`; } return ys; };
   const dur = () => { N.oyna = false; clearInterval(sayac); };
-  const yila = async (g) => { N.mod = 'yil'; h = HS.yil; if (!h) { not = '2026 iniyor...'; ciz(); try { await yilAc(); } catch { if (hr.canli) { N.mod = bg >= 0 ? 'bugun' : 'yil'; h = N.mod === 'bugun' ? HS.gun : null; N.gun = Math.max(0, bg); not = '2026 dosyası inmedi. İnternet bağlantına bakıp yeniden dokun.'; ciz(); } return; } if (!hr.canli) return; h = HS.yil; } not = ''; N.gun = g ?? GH.tepeGun(h, N.k); N.ilk = false; ciz(); };
+  const yila = async (g) => { N.mod = 'yil'; h = HS.yil; if (!h) { not = '2026 iniyor...'; ciz(); try { await yilAc(); } catch { if (hr.canli) { N.mod = bg >= 0 ? 'bugun' : 'yil'; h = N.mod === 'bugun' ? HS.gun : null; N.gun = Math.max(0, bg); not = '2026 dosyası inmedi. İnternet bağlantına bakıp yeniden dokun.'; ciz(); } return; } if (!hr.canli) return; h = HS.yil; } not = ''; N.gun = g ?? GH.tepeGun(h, N.k); const ilk_ = N.ilk; N.ilk = false; if (ilk_ && hr.akar()) { N.gun = Math.max(0, N.gun - 45); $('#oy').click(); } else ciz(); };
   $('#kay').addEventListener('input', (e) => { dur(); N.gun = +e.target.value; ciz(); });
   $('#oy').onclick = () => { if (!h) return; if (N.oyna) dur(); else { N.oyna = true; sayac = setInterval(() => { N.gun = (N.gun + 1) % h.gunler.length; ciz(); }, N.mod === 'yil' ? 260 : 900); } ciz(); };
   $('#yk').onclick = () => hr.yakin(1.6); $('#uz').onclick = () => hr.yakin(1 / 1.6);
@@ -460,7 +464,7 @@ function hakkinda() {
 const EKRAN = { karsilama: ['Karşılama', karsilama, 0], alerjenlerim: ['Bitkilerim', alerjenlerim, 0], harita: ['Bugün', haritaEkrani, 'map'], nerede: ['Nerede', neredeEkrani, 'ruz'], yol: ['Yol', yolEkrani, 'road'], takvim: ['Takvim', takvim, 'cal'], gunluk: ['Günlüğüm', gunluk, 'heart'], korunma: ['Korunma', korunma, 'umb'], hakkinda: ['Hakkında', hakkinda, 0] };
 let ilk = true;
 function git() {
-  let a = location.hash.slice(1); if (!EKRAN[a]) a = A.tanisti ? 'harita' : 'karsilama';
+  let a = location.hash.slice(1); if (!EKRAN[a]) a = 'karsilama';
   if (!A.tanisti && !['karsilama', 'alerjenlerim', 'hakkinda'].includes(a)) a = 'karsilama';
   kapat?.(); kapat = null; simdikiYenile = () => {};
   const menusuz = a === 'karsilama' || (a === 'alerjenlerim' && !A.tanisti); document.body.classList.toggle('menusuz', menusuz); menu.hidden = menusuz;

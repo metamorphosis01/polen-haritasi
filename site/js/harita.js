@@ -26,7 +26,7 @@ export class Harita {
     this.pt = []; this.az = matchMedia('(prefers-reduced-motion: reduce)'); this.canli = true;
     this.bagla();
     this.ro = new ResizeObserver(() => this.boyut()); this.ro.observe(kutu); this.boyut();
-    const f = (z) => { if (!this.canli) return; const dt = Math.min(60, z - (this.son || z)); this.son = z; if (!document.hidden) { if (!this.akar()) { if (!this.sabit) { this.sabit = true; this.oklar(); this.simgeler(0); } } else { this.es(dt); this.simgeler(dt); } } requestAnimationFrame(f); };
+    const f = (z) => { if (!this.canli) return; const dt = Math.min(60, z - (this.son || z)); this.son = z; if (!document.hidden) { this.ucus(dt); if (!this.akar()) { if (!this.sabit) { this.sabit = true; this.oklar(); this.simgeler(0); } } else { this.es(dt); this.simgeler(dt); } } requestAnimationFrame(f); };
     requestAnimationFrame(f);
     document.fonts?.ready.then(() => this.canli && this.ciz());
   }
@@ -38,11 +38,16 @@ export class Harita {
     this.fit = Math.min(this.W / EN, this.H / BOY) * 0.96;
     if (!this.v) { this.v = { x: EN / 2, y: BOY / 2, s: this.fit }; if (this.W < 600 && !this.al().tum) { this.v.s = 2.5 * this.W / EN; this.git(this.al().il, false); } }
     this.tz = Array.from({ length: Math.round(Math.min(700, this.W * this.H / 1050)) }, () => ({ o: 9e9 }));
-    this.pt = Array.from({ length: Math.round(Math.min(650, this.W * this.H / 580)) }, () => ({ o: 9e9 }));
+    this.pt = Array.from({ length: Math.round(Math.min(650, this.W * this.H / 720)) }, () => ({ o: 9e9 }));
     this.ciz();
   }
   /** Görünümü verilen [enlem, boylam] noktalarına sığdırır. */
   sigdir(n) { if (!this.W || !n.length) return; const x = n.map((p) => X(p[1])), y = n.map((p) => Y(p[0])), a = Math.min(...x), b = Math.max(...x), c = Math.min(...y), d = Math.max(...y); this.v = { x: (a + b) / 2, y: (c + d) / 2, s: Math.min(this.W * 0.76 / Math.max(6, b - a), this.H * 0.62 / Math.max(4, d - c)) }; this.oynadi(); }
+  /** Görünümü yumuşak kaydırır; hareket kapalıysa hemen gider. */
+  uc(x, y, s) { s = Math.max(this.fit, Math.min(this.fit * 7, s)); if (this.az.matches || !this.v) { this.v = { x, y, s }; return this.oynadi(); } this.ucu = { a: { ...this.v }, b: { x, y, s }, t: 0 }; }
+  ucus(dt) { const u = this.ucu; if (!u) return; u.t = Math.min(1, u.t + dt / 650); const e = 1 - (1 - u.t) ** 3, k = u.a.s * (u.b.s / u.a.s) ** e, p = Math.abs(u.b.s - u.a.s) < 1e-6 ? e : (1 / u.a.s - 1 / k) / (1 / u.a.s - 1 / u.b.s); this.v = { x: u.a.x + (u.b.x - u.a.x) * p, y: u.a.y + (u.b.y - u.a.y) * p, s: k }; if (u.t >= 1) this.ucu = null; this.oynadi(); }
+  /** Dokunulan ilçeye yakınlaşır; aynı ilçeye yeniden dokununca bütün ülkeye döner. */
+  yaklas(ayni) { if (ayni && this.v.s > this.fit * 1.6) return this.uc(EN / 2, BOY / 2, this.fit); const [x, y] = this.odak(); this.uc(x, y - (this.ust || 0) / 2 / this.v.s, Math.max(this.v.s, this.fit * 3)); }
   odak() { const { ilce, il } = this.al(), c = ilce ? ilce.yer[ilce.sec].slice(1) : ILLER[il]; return [X(c[2]), Y(c[1])]; }
   git(il, ciz = true) { if (this.v.s > this.fit * 1.05) { const [x, y] = this.odak(); this.v.x = x; this.v.y = y - (this.ust || 0) / 2 / this.v.s; } if (ciz) this.oynadi(); }
   yakin(kat) { if (kat > 1 && this.v.s <= this.fit * 1.05) { const [x, y] = this.odak(); this.v.x = x; this.v.y = y; } this.v.s *= kat; this.oynadi(); }
@@ -56,14 +61,14 @@ export class Harita {
   bagla() {
     const e = this.a, bas = new Map(); let m = 0, d0 = 0, s0 = 0;
     const yer = (a) => { const r = e.getBoundingClientRect(); return [a.clientX - r.left, a.clientY - r.top]; };
-    e.addEventListener('pointerdown', (a) => { e.setPointerCapture?.(a.pointerId); bas.set(a.pointerId, yer(a)); if (bas.size === 1) m = 0; else { m = 99; const [p, q] = [...bas.values()]; d0 = Math.hypot(p[0] - q[0], p[1] - q[1]); s0 = this.v.s; } });
+    e.addEventListener('pointerdown', (a) => { this.ucu = null; e.setPointerCapture?.(a.pointerId); bas.set(a.pointerId, yer(a)); if (bas.size === 1) m = 0; else { m = 99; const [p, q] = [...bas.values()]; d0 = Math.hypot(p[0] - q[0], p[1] - q[1]); s0 = this.v.s; } });
     e.addEventListener('pointermove', (a) => {
       const o = bas.get(a.pointerId); if (!o) { if (this.uzerinde && a.pointerType === 'mouse') { const n = yer(a); this.uzerinde(this.ilceBul(n), n); } return; } const n = yer(a);
       if (bas.size === 1) { m += Math.hypot(n[0] - o[0], n[1] - o[1]); if (m < 6) return; this.v.x -= (n[0] - o[0]) / this.v.s; this.v.y -= (n[1] - o[1]) / this.v.s; bas.set(a.pointerId, n); this.oynadi(); }
       else { bas.set(a.pointerId, n); const [p, q] = [...bas.values()]; if (d0 > 10) { this.v.s = s0 * Math.hypot(p[0] - q[0], p[1] - q[1]) / d0; this.oynadi(); } }
     });
     e.addEventListener('pointerleave', () => this.uzerinde?.(-1));
-    const son = (a) => { const n = bas.get(a.pointerId); if (!n) return; if (a.type === 'pointerup' && bas.size === 1 && m < 6) { let en = 44, no = -1; const { ilce } = this.al(); if (ilce) no = this.ilceBul(n); else ILLER.forEach((c, i) => { const p = this.ek(X(c[2]), Y(c[1])), d = Math.hypot(p[0] - n[0], p[1] - n[1]); if (d < en) { en = d; no = i; } }); if (no >= 0) this.sec(no); } bas.delete(a.pointerId); };
+    const son = (a) => { const n = bas.get(a.pointerId); if (!n) return; if (a.type === 'pointerup' && bas.size === 1 && m < 6) { let en = 44, no = -1; const { ilce } = this.al(); if (ilce) no = this.ilceBul(n); else ILLER.forEach((c, i) => { const p = this.ek(X(c[2]), Y(c[1])), d = Math.hypot(p[0] - n[0], p[1] - n[1]); if (d < en) { en = d; no = i; } }); if (no >= 0) { const ayni = ilce && no === ilce.sec; this.sec(no); if (ilce) this.yaklas(ayni); } } bas.delete(a.pointerId); };
     e.addEventListener('pointerup', son); e.addEventListener('pointercancel', son);
     e.addEventListener('wheel', (a) => { a.preventDefault(); const [x, y] = yer(a), v = this.v, px = (x - this.W / 2) / v.s + v.x, py = (y - this.H / 2) / v.s + v.y; v.s = Math.max(this.fit, Math.min(this.fit * 7, v.s * Math.exp(-a.deltaY * 0.0015))); v.x = px - (x - this.W / 2) / v.s; v.y = py - (y - this.H / 2) / v.s; this.oynadi(); }, { passive: false });
   }
@@ -130,15 +135,15 @@ export class Harita {
   }
   es(dt) {
     const { T, saat, yel: yl, deger, ilce, karada } = this.al(); if (!this.W) return; if (!T && !yl) { if (!this.bos) { this.bos = true; const c = this.b.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.b.width, this.b.height); } return; } this.bos = false; const g = this.b.getContext('2d'), dp = this.dp;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.045)'; g.fillRect(0, 0, this.b.width, this.b.height); g.globalCompositeOperation = 'source-over';
-    g.setTransform(dp, 0, 0, dp, 0, 0); g.strokeStyle = 'rgba(14,74,104,.72)'; g.lineWidth = 1.5; g.lineCap = 'round'; g.beginPath(); const hz = 0.0062 * Math.max(1, Math.sqrt(this.W / 390));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.038)'; g.fillRect(0, 0, this.b.width, this.b.height); g.globalCompositeOperation = 'source-over';
+    g.setTransform(dp, 0, 0, dp, 0, 0); g.strokeStyle = 'rgba(14,74,104,.82)'; g.lineWidth = 1.9; g.lineCap = 'round'; g.beginPath(); const hz = 0.0125 * Math.max(1, Math.sqrt(this.W / 390));
     for (const p of this.pt) {
       if (!(p.o < p.m)) { p.x = Math.random() * this.W; p.y = Math.random() * this.H; p.o = 0; p.m = 900 + Math.random() * 2200; if (karada && this.ilceNo(p.x, p.y, ilce.yol) < 0) { p.o = 9e9; continue; } }
       const w = this.hiz(p.x, p.y, T, saat, yl), q = dt * hz, x = p.x + w[0] * q, y = p.y - w[1] * q; g.moveTo(p.x, p.y); g.lineTo(x, y); p.x = x; p.y = y; p.o = x < 0 || y < 0 || x > this.W || y > this.H ? 9e9 : p.o + dt;
     }
     g.stroke(); if (!deger) return;
     // Polen taneleri: ilçedeki uçuş ne kadar çoksa orada o kadar çok tane havalanır, rüzgarla sürüklenir.
-    g.strokeStyle = 'rgba(150,48,12,.9)'; g.lineWidth = 2.2; g.beginPath();
+    g.strokeStyle = 'rgba(166,72,6,.8)'; g.lineWidth = 2.2; g.beginPath();
     for (const p of this.tz) {
       if (!(p.o < p.m)) { p.x = Math.random() * this.W; p.y = Math.random() * this.H; const i = this.ilceNo(p.x, p.y, ilce.yol), v = i < 0 ? 0 : deger(i) || 0; if (v < 5 || Math.random() * 100 > v) { p.o = 9e9; continue; } p.o = 0; p.m = 1200 + Math.random() * 2400; }
       const w = this.hiz(p.x, p.y, T, saat, yl), q = dt * hz, x = p.x + w[0] * q, y = p.y - w[1] * q; g.moveTo(p.x, p.y); g.lineTo(x, y + 0.01); p.x = x; p.y = y; p.o = x < 0 || y < 0 || x > this.W || y > this.H ? 9e9 : p.o + dt;
