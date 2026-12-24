@@ -66,7 +66,8 @@ def test_bilinmeyen_255_yazilir():
 def test_sabit_ve_kural_uyumlu():
     kl = os.path.join(os.path.dirname(__file__), "..")
     s = np.load(os.path.join(kl, "sabit.npz")); k = json.load(open(os.path.join(kl, "kural.json"), encoding="utf-8"))["bitkiler"]
-    i = json.load(open(os.path.join(kl, "..", "..", "site", "data", "hesap", "ilceler.json"), encoding="utf-8"))["ilceler"]
+    y = os.path.join(kl, "ilceler.json"); y = y if os.path.exists(y) else os.path.join(kl, "..", "..", "site", "data", "hesap", "ilceler.json")
+    i = json.load(open(y, encoding="utf-8"))["ilceler"]
     assert s["pay"].shape == s["kanit"].shape == (len(i), len(k)) == (973, 32)
     assert np.isfinite(s["pay"]).all() and (s["pay"][s["kanit"] == 0] == 0).all()
 

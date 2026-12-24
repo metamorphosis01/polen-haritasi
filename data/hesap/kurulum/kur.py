@@ -117,6 +117,11 @@ pay=base*np.clip(fac,.08,3);pay[:,ids.index('cinar')]*=.6  # Aydın, Denizli, An
 # bölge payı ~0 ve kayıt yok -> bilinmiyor
 yok=(kn==1)&(base<.05)
 for q in('zeytin','findik','okaliptus'): yok[:,ids.index(q)]|=kn[:,ids.index(q)]==1   # atlasta ve kayıtlarda yoksa bölge ortalaması kullanılmaz
+_by=json.load(open('bolum_yayilis.json'))['bolumde_yok']  # Bizimbitkiler: bitki o coğrafi bölümde yoksa ve yakında kayıt da yoksa tahmin yazılmaz
+for i_r,(a,b) in enumerate(zip(c.il,c.ad)):
+    for q in _by.get(a+'|'+b,[]):
+        if any(q in fen2.OB and s_ in fen2.OB[q] and np.hypot(c.enlem[i_r]-v_[0],(c.boylam[i_r]-v_[1])*.78)*111<40 for s_,v_ in fen2.obs.S.items()): continue  # 40 km içindeki şehirde poleni ölçülmüş
+        yok[i_r,ids.index(q)]|=kn[i_r,ids.index(q)]==1
 kn[yok]=0;pay[yok]=0
 pay[(kn>=2)]=np.maximum(pay,.02)[kn>=2]
 c['bolge']=rg

@@ -30,12 +30,12 @@ Bölge payları (Bıçakçı ve ark. Tablo I), bitki kayıtları (GBIF, 154 bin 
 |---|---|---|---|
 | Çayır | 6 gün | 0,72 | 0,01 |
 | Zeytin | 8 gün | 0,42 | 0,01 |
-| Ambrosia | 7 gün | 0,12 | 0,07 |
-| Huş | 4 gün | 0,34 | 0,09 |
-| Kızılağaç | 24 gün | 0,07 | -0,03 |
+| Ambrosia | 7 gün | -0,03 | 0,07 |
+| Huş | 3 gün | 0,08 | 0,11 |
+| Kızılağaç | 23 gün | 0,02 | -0,01 |
 | Pelin | 27 gün | 0,13 | -0,07 |
 
-Kızılağaç ve pelin zayıf; ambrosia ve huşun günlük iniş çıkışları da zayıf.
+Kızılağaç ve pelin zayıf. Huş, kızılağaç ve ambrosiada günlük uyum, bitkinin bulunmadığı ilçeler de sayıldığı için düşük; yalnız bitkinin bulunduğu ilçelerde huş 0,32, ambrosia 0,32, kızılağaç 0,06. CAMS bu üç bitkinin polenini, aşağıdaki listeye göre bitkinin bulunmadığı bölümlerde de gösteriyor.
 
 **Hesapta hiç kullanılmamış ölçümlerle sınama (24 Aralık 2026):** İstanbul, Denizli, Aydın, Kırklareli, Posof ve Büyükorhan'dan 45 bitki-şehir çiftinde önceki hesabın çiçeklenme günü ortalama 17, ortanca 15 gün şaştı. Bu ölçümler sonra hesaba katıldı (hata 14 güne indi, ama artık bağımsız sınama değildir).
 
@@ -55,3 +55,8 @@ Meyve ağaçları, ıhlamur, okaliptüs, funda, söğüt, kestane ve akçaağaç
 - polenalerji.ege.edu.tr (İzmir haftalık bülteni), polenalerji.ankara.edu.tr (Ankara günlük düzeyi)
 
 Resimli Türkiye Florası'nın yayımlanmış ciltlerinde 32 grubun ağaç ve otlarından bölüm yok (yalnız horozibiğigillerden Alternanthera). Davis'in kitabı kullanılmadı.
+
+## Bitki yerlerinin denetimi (Bizimbitkiler)
+`kurulum/bolum_yayilis.json`: ilçenin coğrafi bölümü ve o bölümde bulunmadığı yazılan gruplar. Kaynak: Bizimbitkiler (2013). http://www.bizimbitkiler.org.tr, erişim 24.12.2026; Güner ve ark. 2012, Türkiye Bitkileri Listesi. Yalnız 30 grubun yayılış bölümü alındı (cins başına tek istek); çayır ve horozibiğigiller sorulmadı. Sitede toplu kullanım şartı yazmıyor, kaynak gösterme biçimi yazıyor.
+Bölüm sınırları sitedeki çizimden haritaya oturtuldu (örtüşme %92), sınırda 12 km pay bırakıldı. Kural: grup o bölümde yoksa, 30 km içinde kayıt yoksa ve 40 km içindeki bir şehirde poleni ölçülmemişse bölge tahmini silinir ("bilinmiyor"). 2.725 ilçe-bitki tahmini silindi, en çok huş, sedir, kayın ve gürgen. Yayılış bilgisi var/yok der, miktar vermez; parklara dikilen ağaçları göstermeyebilir.
+Çınar 21 bölümün hepsinde var. Servi (Cupressus sempervirens) 5 bölümde: Çatalca-Kocaeli, Güney Marmara, Asıl Ege, Antalya, Adana. Hesaptaki "servi" grubu ardıçları da içerir, bu yüzden 21 bölümde de görünür.

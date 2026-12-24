@@ -11,4 +11,4 @@ export function siradaki(m, ids) {
 }
 export const kk = (s) => s.toLocaleLowerCase('tr');
 export const mevsimYazi = (b) => kk(AY[b.ay[0] - 1]) + ' - ' + kk(AY[b.ay[1] - 1]) + (b.tepe ? ', en çok ' + (b.tepe[0] === b.tepe[1] ? kk(AY[b.tepe[0] - 1]) : kk(AY[b.tepe[0] - 1]) + ' - ' + kk(AY[b.tepe[1] - 1])) : '');
-export const ve = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' ve ' + a[a.length - 1] : a[0] || '');
+export const ve = (l) => { const a = l.flatMap((x) => x.split(' ve ')); return a.length > 1 ? a.slice(0, -1).join(', ') + ' ve ' + a[a.length - 1] : a[0] || ''; };

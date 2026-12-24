@@ -4,7 +4,7 @@
 export const BITKILER = [
   { id: 'zeytin', ad: 'Zeytin', cizim: 'zeytin', tahmin: true, ay: [4, 7], tepe: [5, 6], pay: [0.01, 7.01, 4.42, 0, 0.67], tur: ['Zeytin'] },
   { id: 'cayir', ad: 'Çayır otları, tahıllar', kisa: 'Çayır', cizim: 'cayir', tahmin: true, ay: [4, 9], pay: [9.43, 10.29, 5.24, 11.72, 20.23], tur: ['Domuz ayrığı', 'İngiliz çimi', 'Çayır salkımotu', 'Köpekdişi ayrığı', 'Çayır kelpkuyruğu', 'Çayır yumağı', 'Kokulu çayırotu', 'Büyük tavusotu', 'Çavdar', 'Yulaf', 'Mısır'] },
-  { id: 'servi', ad: 'Servi, ardıç', kisa: 'Servi', cizim: 'servi', ay: [1, 6], tepe: [2, 3], pay: [13.44, 13.57, 45.77, 13.64, 12.71], tur: ['Akdeniz servisi', 'Arizona servisi', 'Katran ardıcı', 'Boylu ardıç', 'Kokulu ardıç'] },
+  { id: 'servi', ad: 'Servi ve ardıç', kisa: 'Servi ve ardıç', cizim: 'servi', ay: [1, 6], tepe: [2, 3], pay: [13.44, 13.57, 45.77, 13.64, 12.71], tur: ['Akdeniz servisi', 'Arizona servisi', 'Katran ardıcı', 'Boylu ardıç', 'Kokulu ardıç'] },
   { id: 'cam', ad: 'Çam', cizim: 'cam', ay: [3, 8], tepe: [4, 5], pay: [20.28, 28.24, 14.88, 30.97, 11.9], tur: ['Kızılçam', 'Karaçam', 'Sarıçam', 'Fıstık çamı', 'Halep çamı'] },
   { id: 'cinar', ad: 'Çınar', cizim: 'cinar', ay: [3, 5], pay: [3.97, 7.65, 4.58, 6.48, 2.56], tur: ['Doğu çınarı', 'Londra çınarı'] },
   { id: 'mese', ad: 'Meşe', cizim: 'mese', ay: [3, 6], tepe: [4, 5], pay: [5.05, 6.7, 6.54, 5.67, 2.84], tur: ['Saçlı meşe', 'Tüylü meşe', 'Sapsız meşe', 'Saplı meşe', 'Mazı meşesi', 'Kermes meşesi', 'Palamut meşesi', 'Macar meşesi', 'İran meşesi'] },

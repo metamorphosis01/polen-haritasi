@@ -4,7 +4,7 @@ export const cogul = (s) => { if (/l[ae]r[ıi]?$/.test(s)) return s; const u = [
 const birles = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' ve ' + a[a.length - 1].toLocaleLowerCase('tr') : a[0]);
 /** s: 0-3 sınıf; adlar: en çok uçandan başlayarak kısa adlar; h: {yagmur, kar, ruzgar, sicaklik}; dun: dünün havası veya null */
 export function mesaj(s, adlar, h, dun, tohum = 0) {
-  const sec = (l) => l[Math.abs(tohum) % l.length], kim = adlar.length ? birles(adlar.slice(0, 2).map((x, i) => (i ? cogul(x) : cogul(x)))) : '';
+  const sec = (l) => l[Math.abs(tohum) % l.length], kim = adlar.length ? birles(adlar.slice(0, 2).flatMap((x) => x.split(' ve ')).map(cogul)) : '';
   const yag = h.yagmur >= 1, kar = h.kar >= 0.5, esinti = h.ruzgar >= 12, kuruyor = dun && dun.yagmur >= 2 && !yag && esinti;
   if (s === 0) {
     if (kar) return 'Kar bugün her şeyin üstünü örttü, polenler de evde. Derin bir nefes al, ama atkını unutma.';
