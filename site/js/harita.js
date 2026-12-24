@@ -8,7 +8,7 @@ const INK = '#17414A', DENIZ = '#CDEBF6', BUYUK = ['İstanbul', 'Ankara', 'İzmi
 const SIRA = ILLER.map((_, i) => i).sort((a, b) => ((BUYUK.indexOf(ILLER[a][0]) + 99) % 99.5) - ((BUYUK.indexOf(ILLER[b][0]) + 99) % 99.5));
 
 export class Harita {
-  /** al() -> {T (rüzgar istenmiyorsa null), k (saatlik katman yoksa null), il, saat, dolgu(ilNo) -> renk (aylık katman)}; sec(ilNo) */
+  /** al() -> {T (rüzgar istenmiyorsa null), k (saatlik katman yoksa null), il, saat, dolgu(ilNo) -> renk (aylık katman), ilce: {yol: Path2D[], renk(i), sec, yer} (günlük hesap)}; sec(ilNo veya ilçeNo) */
   constructor(kutu, al, sec) {
     this.kutu = kutu; this.al = al; this.sec = sec;
     this.a = document.createElement('canvas'); this.b = document.createElement('canvas'); this.b.className = 'ruzgar'; this.b.setAttribute('aria-hidden', 'true'); this.a.setAttribute('role', 'img');
@@ -31,8 +31,9 @@ export class Harita {
     this.pt = Array.from({ length: Math.round(Math.min(650, this.W * this.H / 580)) }, () => ({ o: 9e9 }));
     this.ciz();
   }
-  git(il, ciz = true) { if (this.v.s > this.fit * 1.05) { this.v.x = X(ILLER[il][2]); this.v.y = Y(ILLER[il][1]) - (this.ust || 0) / 2 / this.v.s; } if (ciz) this.oynadi(); }
-  yakin(kat) { if (kat > 1 && this.v.s <= this.fit * 1.05) { const i = ILLER[this.al().il]; this.v.x = X(i[2]); this.v.y = Y(i[1]); } this.v.s *= kat; this.oynadi(); }
+  odak() { const { ilce, il } = this.al(), c = ilce ? ilce.yer[ilce.sec].slice(1) : ILLER[il]; return [X(c[2]), Y(c[1])]; }
+  git(il, ciz = true) { if (this.v.s > this.fit * 1.05) { const [x, y] = this.odak(); this.v.x = x; this.v.y = y - (this.ust || 0) / 2 / this.v.s; } if (ciz) this.oynadi(); }
+  yakin(kat) { if (kat > 1 && this.v.s <= this.fit * 1.05) { const [x, y] = this.odak(); this.v.x = x; this.v.y = y; } this.v.s *= kat; this.oynadi(); }
   oynadi() { this.b.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); this.b.getContext('2d').clearRect(0, 0, this.b.width, this.b.height); for (const p of this.pt) p.o = 9e9; this.ciz(); }
   ek(x, y) { return [(x - this.v.x) * this.v.s + this.W / 2, (y - this.v.y) * this.v.s + this.H / 2]; }
   sinir() {
@@ -48,7 +49,7 @@ export class Harita {
       if (bas.size === 1) { m += Math.hypot(n[0] - o[0], n[1] - o[1]); if (m < 6) return; this.v.x -= (n[0] - o[0]) / this.v.s; this.v.y -= (n[1] - o[1]) / this.v.s; bas.set(a.pointerId, n); this.oynadi(); }
       else { bas.set(a.pointerId, n); const [p, q] = [...bas.values()]; if (d0 > 10) { this.v.s = s0 * Math.hypot(p[0] - q[0], p[1] - q[1]) / d0; this.oynadi(); } }
     });
-    const son = (a) => { const n = bas.get(a.pointerId); if (!n) return; if (a.type === 'pointerup' && bas.size === 1 && m < 6) { let en = 44, no = -1; ILLER.forEach((c, i) => { const p = this.ek(X(c[2]), Y(c[1])), d = Math.hypot(p[0] - n[0], p[1] - n[1]); if (d < en) { en = d; no = i; } }); if (no >= 0) this.sec(no); } bas.delete(a.pointerId); };
+    const son = (a) => { const n = bas.get(a.pointerId); if (!n) return; if (a.type === 'pointerup' && bas.size === 1 && m < 6) { let en = 44, no = -1; const { ilce } = this.al(); if (ilce) { const g = this.b.getContext('2d'), px = (n[0] - this.W / 2) / this.v.s + this.v.x, py = (n[1] - this.H / 2) / this.v.s + this.v.y; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); no = ilce.yol.findIndex((y) => g.isPointInPath(y, px, py)); g.restore(); } else ILLER.forEach((c, i) => { const p = this.ek(X(c[2]), Y(c[1])), d = Math.hypot(p[0] - n[0], p[1] - n[1]); if (d < en) { en = d; no = i; } }); if (no >= 0) this.sec(no); } bas.delete(a.pointerId); };
     e.addEventListener('pointerup', son); e.addEventListener('pointercancel', son);
     e.addEventListener('wheel', (a) => { a.preventDefault(); const [x, y] = yer(a), v = this.v, px = (x - this.W / 2) / v.s + v.x, py = (y - this.H / 2) / v.s + v.y; v.s = Math.max(this.fit, Math.min(this.fit * 7, v.s * Math.exp(-a.deltaY * 0.0015))); v.x = px - (x - this.W / 2) / v.s; v.y = py - (y - this.H / 2) / v.s; this.oynadi(); }, { passive: false });
   }
@@ -61,19 +62,20 @@ export class Harita {
   }
   ciz() {
     if (!this.W || !this.v) return; this.sinir(); this.sabit = false;
-    const { T, k, il, saat, dolgu } = this.al(), g = this.a.getContext('2d'), v = this.v, dp = this.dp;
+    const { T, k, il, saat, dolgu, ilce } = this.al(), g = this.a.getContext('2d'), v = this.v, dp = this.dp;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = DENIZ; g.fillRect(0, 0, this.a.width, this.a.height);
     g.setTransform(dp * v.s, 0, 0, dp * v.s, dp * (this.W / 2 - v.x * v.s), dp * (this.H / 2 - v.y * v.s)); g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 5 / v.s; g.stroke(this.yol);
     g.save(); g.clip(this.yol); g.fillStyle = '#EEF8E0'; g.fillRect(0, 0, EN, BOY);
     if (T && k) { const G = T.g; g.imageSmoothingEnabled = true; g.drawImage(this.alan(T, k, saat), X(G.lon0), Y(G.lat0), G.nx * G.d * S, G.ny * G.d * SY); }
+    if (ilce) { ilce.yol.forEach((y, i) => { g.fillStyle = ilce.renk(i); g.fill(y); }); g.strokeStyle = 'rgba(70,120,110,.28)'; g.lineWidth = 0.5 / v.s; if (v.s > this.fit * 1.6) ilce.yol.forEach((y) => g.stroke(y)); }
     if (dolgu) this.ily.forEach((y, i) => { g.fillStyle = dolgu(i); g.fill(y); });
-    g.restore(); g.strokeStyle = 'rgba(70,120,110,.42)'; g.lineWidth = 0.8 / v.s; g.stroke(this.yol);
+    g.restore(); g.strokeStyle = 'rgba(70,120,110,.42)'; g.lineWidth = 0.8 / v.s; g.stroke(this.yol); if (ilce) { g.strokeStyle = INK; g.lineWidth = 2 / v.s; g.stroke(ilce.yol[ilce.sec]); }
     g.setTransform(dp, 0, 0, dp, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = 'italic 400 13px "IBM Plex Sans", sans-serif'; g.fillStyle = '#2F6C80';
     for (const q of [['Karadeniz', 34.2, 42.6], ['Akdeniz', 31.4, 35.6], ['Ege', 26.15, 38.95]]) { const p = this.ek(X(q[1]), Y(q[2])); if (p[0] > 26) g.fillText(q[0], p[0], p[1]); }
     const dolu = [], y0 = this.ust || 0;
-    for (const i of [il, ...SIRA.filter((i) => i !== il)]) {
-      const c = ILLER[i], p = this.ek(X(c[2]), Y(c[1])), s = i === il; if (p[0] < 14 || p[0] > this.W - 14 || p[1] < (s ? 14 : y0) || p[1] > this.H - (s ? 6 : 46)) continue;
+    for (const i of [il, ...SIRA.filter((i) => ilce || i !== il)].map((q, n) => (ilce && !n ? -1 : q))) {
+      const c = i < 0 ? [ilce.yer[ilce.sec][0], ilce.yer[ilce.sec][2], ilce.yer[ilce.sec][3]] : ILLER[i], p = this.ek(X(c[2]), Y(c[1])), s = ilce ? i < 0 : i === il; if (p[0] < 14 || p[0] > this.W - 14 || p[1] < (s ? 14 : y0) || p[1] > this.H - (s ? 6 : 46)) continue;
       if (!s && p[0] > this.W - 66 && p[1] < y0 + 116) continue;
       g.font = (s ? '700 15px' : '600 12px') + ' "IBM Plex Sans", sans-serif'; const w = g.measureText(c[0]).width + 10, ky = p[1] - (s ? 40 : 14), b = [p[0] - w / 2, ky - 10, w, s ? 52 : 26];
       if (!s && dolu.some((d) => b[0] < d[0] + d[2] && d[0] < b[0] + b[2] && b[1] < d[1] + d[3] && d[1] < b[1] + b[3])) continue; dolu.push(b);

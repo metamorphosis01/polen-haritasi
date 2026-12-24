@@ -101,3 +101,8 @@ input[type=range]{accent-color:var(--yesil);width:100%;height:44px;margin:0}
 .tk .cub{border-radius:0;height:16px;background:repeating-linear-gradient(90deg,#F3F7F8 0,#F3F7F8 calc(100%/12 - 1px),#DCE7EA calc(100%/12 - 1px),#DCE7EA calc(100%/12))}
 .tk li+li:not(.eks){border-top:1px solid #EDF3F4}
 .birim{font-size:12.5px;color:var(--sub)}
+.mod{flex:none;display:flex;background:#fff;padding:0 16px 8px}.mod button{flex:1;min-height:44px;border:1px solid var(--cizgi);background:#fff;font-size:14.5px;font-weight:600;padding:0 4px}.mod button+button{border-left:0}.mod button:first-child{border-radius:6px 0 0 6px}.mod button:last-child{border-radius:0 6px 6px 0}.mod [aria-pressed=true]{background:var(--mint);color:#14603A;box-shadow:inset 0 -2px var(--yesil)}
+.h-ust select.k{font-size:19px;max-width:48vw}.durum h1 small{font-size:.55em;font-weight:400}.msj{line-height:1.42}.hava small{grid-column:1/3;font-size:11.5px;font-weight:400;color:var(--sub)}
+.hv{display:flex;gap:8px;margin:0}.hv>div{flex:1;background:#fff;border:1px solid var(--cizgi);border-radius:4px;padding:5px 9px}.hv dt{font-size:12px;color:var(--sub)}.hv dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+@media (min-width:900px){.mod{grid-column:2;grid-row:3}.h-ekran .h-zaman{grid-row:4}.h-ekran .h-panel{grid-row:5;overflow:auto}.h-ekran{height:100vh;grid-template-rows:auto auto auto auto minmax(0,1fr)!important}.h-ekran .h-harita{grid-row:2/6}}
+@media (max-width:899px){.h-ekran:has(#ilce){height:auto;min-height:100dvh}.h-ekran:has(#ilce) .h-harita{flex:none;height:min(42vh,360px)}}
