@@ -12,7 +12,10 @@ Türkiye için ücretsiz polen haritası. Reklam, üyelik ve takip yok.
 
 İlçe sınırları © OpenStreetMap katkıcıları (ODbL). Diğer kaynaklar uygulamanın Hakkında sayfasında.
 
-Düşük, orta ve yüksek sınırları örnektir; yayından önce alerji uzmanı onayı gerekir.
+Düşük, orta ve yüksek sınırları her ekranda aynıdır: ABD Ulusal Alerji Bürosu (NAB) ölçeği (`site/js/seviye.js` ve `kural.json`, test eşitliği denetler). Seçim nedeni: ağaç, çimen ve ot için yayımlanmış tek takım olması ve 32 grubun hepsini kapsaması. Günlük ortalama için yapılmıştır, Türkiye için alerji uzmanı onayı gerekir.
+
+- `data/hesap/neden_hesap.py`: günlük puan ve parçaları (`neden.json`); `data/il_dosyalari.py`: ilçelerin yıllık takvimi (`site/data/hesap/il/`)
+- `scripts/simge.mjs`: papatya çizimini açılışa ve simgelere yazar
 
 ## Sabit dosyalar
 

@@ -13,6 +13,13 @@ const X = (lo) => (lo - 25.6) * S, Y = (la) => (42.15 - la) * SY, LO = (x) => x 
 const INK = '#17414A', DENIZ = '#CDEBF6', BUYUK = ['İstanbul', 'Ankara', 'İzmir', 'Antalya', 'Adana', 'Trabzon', 'Samsun', 'Erzurum', 'Diyarbakır', 'Van', 'Konya', 'Kayseri', 'Bursa', 'Gaziantep', 'Sivas'];
 const SIRA = ILLER.map((_, i) => i).sort((a, b) => ((BUYUK.indexOf(ILLER[a][0]) + 99) % 99.5) - ((BUYUK.indexOf(ILLER[b][0]) + 99) % 99.5));
 
+/** Konum işareti: açılıştaki papatyanın küçük boyda okunan sade hali. Gölge çağıran yerde ayarlıdır. */
+function papatyaPin(g) {
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 13.5, 0, 7); g.fill(); g.shadowColor = 'transparent'; g.strokeStyle = INK; g.lineWidth = 1;
+  for (let a = 0; a < 13; a++) { g.save(); g.rotate((a * Math.PI * 2) / 13); g.beginPath(); g.moveTo(-1.2, -4); g.quadraticCurveTo(-3.6, -11, -1.9, -15.2); g.quadraticCurveTo(0, -16.6, 1.9, -15.2); g.quadraticCurveTo(3.6, -11, 1.2, -4); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.restore(); }
+  g.fillStyle = '#F2BC2E'; g.beginPath(); g.arc(0, 0, 5.6, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#8A5A00';
+  for (let i = 1; i < 15; i++) { const r = 4.4 * Math.sqrt(i / 15), a = i * 2.4; g.beginPath(); g.arc(r * Math.cos(a), r * Math.sin(a), 0.5, 0, 7); g.fill(); }
+}
 export class Harita {
   /** Akış açık mı: kullanıcının seçimi, yoksa cihazın hareket ayarı. */
   static akis = null;
@@ -96,7 +103,7 @@ export class Harita {
     if (T && k) { const G = T.g; g.imageSmoothingEnabled = true; g.drawImage(this.alan(T, k, saat), X(G.lon0), Y(G.lat0), G.nx * G.d * S, G.ny * G.d * SY); }
     if (ilce && !zemin) { ilce.yol.forEach((y, i) => { g.fillStyle = ilce.renk(i); g.fill(y); }); g.strokeStyle = 'rgba(40,80,75,.42)'; g.lineWidth = (v.s > 2.2 ? 0.7 : 0.35) / v.s; ilce.yol.forEach((y) => g.stroke(y)); }
     if (dolgu) this.ily.forEach((y, i) => { g.fillStyle = dolgu(i); g.fill(y); });
-    g.restore(); if (zemin) { g.imageSmoothingEnabled = true; g.drawImage(this.zeminCiz(zemin), X(ZK.lo), Y(ZK.la), ZK.nx * ZK.d * S, ZK.ny * ZK.d * SY); }
+    g.restore(); if (zemin) { g.imageSmoothingEnabled = true; const z = this.zeminCiz(zemin), en = ZK.nx * ZK.d * S, boy = ZK.ny * ZK.d * SY, ek = 200; g.drawImage(z, X(ZK.lo), Y(ZK.la), en, boy); g.drawImage(z, 0, 0, ZK.nx, 1, X(ZK.lo), Y(ZK.la) - ek, en, ek + 0.5); g.drawImage(z, 0, ZK.ny - 1, ZK.nx, 1, X(ZK.lo), Y(ZK.la) + boy - 0.5, en, ek); }
     g.strokeStyle = 'rgba(40,80,90,.4)'; g.lineWidth = 0.8 / v.s; g.stroke(komsu); g.strokeStyle = zemin ? 'rgba(20,55,70,.6)' : 'rgba(30,75,75,.62)'; g.lineWidth = 0.9 / v.s; g.stroke(this.yol); if (ilce) { g.strokeStyle = INK; g.lineWidth = 2 / v.s; g.stroke(ilce.yol[ilce.sec]); }
     if (rota) { g.lineCap = 'round'; for (const [r, w] of [['#fff', 6.5], ['#124F6B', 3.4]]) { g.strokeStyle = r; g.lineWidth = w / v.s; g.beginPath(); rota.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[1]), Y(p[0]))); g.stroke(); } }
     g.setTransform(dp, 0, 0, dp, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -108,7 +115,7 @@ export class Harita {
       if (!s && p[0] > this.W - 66 && p[1] < y0 + 116) continue;
       g.font = (s ? '700 15px' : '600 12px') + ' "IBM Plex Sans", sans-serif'; const w = g.measureText(c[0]).width + 10, ky = p[1] - (s ? 40 : 14), b = [p[0] - w / 2, ky - 10, w, s ? 52 : 26];
       if (!s && dolu.some((d) => b[0] < d[0] + d[2] && d[0] < b[0] + b[2] && b[1] < d[1] + d[3] && d[1] < b[1] + b[3])) continue; dolu.push(b);
-      if (s) { g.save(); g.translate(p[0], p[1] - 13); g.shadowColor = 'rgba(12,45,55,.5)'; g.shadowBlur = 9 * dp; g.shadowOffsetY = 3 * dp; g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); g.shadowColor = 'transparent'; g.strokeStyle = INK; g.lineWidth = 1.2; for (let a = 0; a < 8; a++) { g.save(); g.rotate(a * Math.PI / 4); g.beginPath(); g.ellipse(0, -8.5, 4.2, 6.5, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.restore(); } g.fillStyle = '#FFD23F'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); g.stroke(); g.restore(); }
+      if (s) { g.save(); g.translate(p[0], p[1] - 13); g.shadowColor = 'rgba(12,45,55,.5)'; g.shadowBlur = 9 * dp; g.shadowOffsetY = 3 * dp; papatyaPin(g); g.restore(); }
       else { g.fillStyle = INK; g.beginPath(); g.arc(p[0], p[1], 2.6, 0, 7); g.fill(); }
       g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 4; g.strokeText(c[0], p[0], ky); g.fillStyle = INK; g.fillText(c[0], p[0], ky);
     }

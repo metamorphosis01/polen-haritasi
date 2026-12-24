@@ -77,3 +77,29 @@ export function ruzgarUstu(h, i, g, w) {
 }
 /** Yılın bir gününün çevresindeki (±gen gün) ortalama; hava tahmini olmayan tarihler için. ay-gün: 'AA-GG' */
 export function donemOrtalamasi(h, k, i, ayGun, gen = 7) { const a = katman(h, k), G = h.gunler.length, m = Math.max(0, h.gunler.findIndex((x) => x.slice(5) >= ayGun)); let t = 0, n = 0; for (let g = Math.max(0, m - gen); g <= Math.min(G - 1, m + gen); g++) { const v = a[i * G + g]; if (v !== undefined && v !== YOK) { t += v; n++; } } return n ? Math.round(t / n) : null; }
+/** İlin sırası: il dosyasının adı. */
+export const ilSira = (h, il) => [...new Set(h.yer.map((c) => c[1]))].indexOf(il);
+/** İl dosyası: hafta(ilçe, bitki veya 'puan') -> 52 değer (null: bilinmiyor), neden(ilçe, gün) -> puanın parçaları veya null */
+export async function ilHazirla(j) {
+  if (!j || j.v !== 1 || !j.ilce || !j.hafta) throw new Error('il dosyası bozuk');
+  const K = j.bitkiler.length + 1, n = j.ilce.length, [w, q] = await Promise.all([acik(j.hafta), j.neden ? acik(j.neden) : null]); if (w.length !== n * K * 52 || (q && q.length !== n * 4 * j.gun)) throw new Error('il dosyası boyu');
+  return { bitkiler: j.bitkiler,
+    hafta(i, k) { const a = j.ilce.indexOf(i), b = k === 'puan' ? 0 : j.bitkiler.indexOf(k) + 1; if (a < 0 || (k !== 'puan' && !b)) return null; const o = (a * K + b) * 52; return Array.from(w.subarray(o, o + 52), (v) => (v === YOK ? null : v)); },
+    neden(i, g) { const a = j.ilce.indexOf(i); if (!q || a < 0 || g < 0 || g >= j.gun) return null; const v = (e) => q[(a * 4 + e) * j.gun + g]; return { tavan: j.tavan[a], acik: v(0), ruzgar: v(1) - 128, yagmur: v(2) - 128 }; } };
+}
+/** Günlük neden dosyası -> (ilçe, gün anahtarı) -> parçalar veya null */
+export function nedenHazirla(j) {
+  if (!j || j.v !== 1 || j.gz || !j.gunler?.length) throw new Error('neden bozuk'); const G = j.gunler.length, d = Object.fromEntries(['tavan', 'acik', 'ruzgar', 'yagmur'].map((k) => [k, bayt(j[k])]));
+  return (i, gun) => { const g = j.gunler.indexOf(gun), o = i * G + g; return g < 0 || o >= d.acik.length ? null : { tavan: d.tavan[i], acik: d.acik[o], ruzgar: d.ruzgar[o] - 128, yagmur: d.yagmur[o] - 128 }; };
+}
+/** Parçaları puana toplanan basamaklara çevirir: [{ad, a, b, fark, soz}]. Sıcaklık ve nem, yuvarlama farkını da taşır. */
+export function basamakla(puan, p) {
+  const isi = puan - p.acik - p.ruzgar - p.yagmur, tavan = Math.max(p.tavan, 1); let y = 0; const o = [];
+  const ek = (id, ad, fark, soz) => { o.push({ id, ad, a: y, b: y + fark, fark, soz }); y += fark; };
+  ek('bitki', 'Bitkiler', tavan, `Bu ilçenin bitkileriyle, uygun havada yılın en yüksek puanı ${tavan} olur.`);
+  ek('cicek', 'Çiçeklenme', p.acik - tavan, p.acik >= tavan * 0.8 ? 'Çiçeklerin çoğu açık.' : p.acik < 3 ? 'Açan çiçek yok denecek kadar az.' : 'Çiçeklerin bir bölümü kapalı veya dönemi geçti.');
+  ek('ruzgar', 'Rüzgar', p.ruzgar, Math.abs(p.ruzgar) < 2 ? 'Etkisi az.' : p.ruzgar > 0 ? 'Rüzgar poleni havalandırıyor.' : 'Rüzgar zayıf, polen az havalanıyor.');
+  ek('yagmur', 'Yağmur', p.yagmur, Math.abs(p.yagmur) < 2 ? 'Etkisi az.' : p.yagmur > 0 ? 'Yağmurda biriken polen şimdi havalanıyor.' : 'Yağmur poleni yere indiriyor.');
+  ek('isi', 'Sıcaklık ve nem', isi, Math.abs(isi) < 2 ? 'Etkisi az.' : isi > 0 ? 'Hava poleni salmaya uygun.' : 'Serin veya nemli hava poleni tutuyor.');
+  return o;
+}

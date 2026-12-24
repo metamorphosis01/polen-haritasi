@@ -38,14 +38,21 @@ const ORG = [
 export const bitkiCiz = (k, s = 40) => `<svg class="cz" width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true">${P[k]}</svg>`;
 export const simge = (k, s = 26, w = 2.2) => `<svg class="cz" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${typeof k === 'number' ? ORG[k] : I[k]}</svg>`;
 const INK = '#17414A';
-/** hal: gozluk, maske, uzgun */
-export function papatya(s, { gozluk, maske, uzgun } = {}) {
-  let o = `<svg class="cz papatya" width="${s}" height="${s}" viewBox="0 0 120 120" aria-hidden="true"><g class="yaprak">`;
-  for (let i = 0; i < 12; i++) o += `<ellipse cx="60" cy="24" rx="12.5" ry="22" transform="rotate(${i * 30} 60 60)" fill="#fff" stroke="#D5E6EA" stroke-width="1.5"/>`;
-  o += `</g><circle cx="60" cy="60" r="30" fill="#FFD23F" stroke="#F0B400" stroke-width="2"/><circle cx="50" cy="56" r="3.6" fill="${INK}"/><circle cx="70" cy="56" r="3.6" fill="${INK}"/><circle cx="42" cy="66" r="4.5" fill="#FF9F6B"/><circle cx="78" cy="66" r="4.5" fill="#FF9F6B"/><path d="${uzgun ? 'M52 71 Q60 66 68 71' : 'M50 66 Q60 77 70 66'}" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>`;
-  if (gozluk) o += `<g><rect x="37" y="48" width="20" height="14" rx="6" fill="${INK}"/><rect x="63" y="48" width="20" height="14" rx="6" fill="${INK}"/><path d="M56 53h8" stroke="${INK}" stroke-width="3"/><path d="M41 52h5M67 52h5" stroke="#8FC6D4" stroke-width="2.5" stroke-linecap="round"/></g>`;
-  if (maske) o += '<path d="M43 65 Q60 59 77 65 L74 79 Q60 88 46 79 Z" fill="#BFE6F2" stroke="#5FA9BD" stroke-width="2"/><path d="M50 71h20M51 76h18" stroke="#5FA9BD" stroke-width="1.6"/>';
-  return o + '</svg>';
+const yuv = (x) => +x.toFixed(1);
+/** Dil çiçeği: ucu üç dişli, iki damarlı. Dibi (0,0), boyu 40. */
+const DIL = 'M-2 0C-5.600-11-6.400-27-4.800-36.500Q-3.400-39.500-1.700-37.400Q0-40.400 1.700-37.400Q3.400-39.500 4.800-36.500C6.400-27 5.600-11 2 0Z', DAMAR = 'M-1.200-5C-2.600-15-2.900-25-2.300-33M1.200-5C2.600-15 2.900-25 2.300-33';
+const dil = (x, y, a, dolgu, boy = 1, damar = true) => `<g transform="translate(${x} ${y}) rotate(${yuv(a)}) scale(1 ${boy})"><path d="${DIL}" fill="${dolgu}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>${damar ? `<path d="${DAMAR}" fill="none" stroke="#9DB4BA" stroke-width=".8" stroke-linecap="round"/>` : ''}</g>`;
+/** Papatya başı, üstten: iki sıra dil çiçeği, ortada altın açıyla dizilmiş tüp çiçekler (dışta açmış, içte tomurcuk). */
+export function papatya(s, sinif = 'cz papatya') {
+  const N = 13, sira = (kay, r, dolgu, boy) => Array.from({ length: N }, (_, i) => { const a = (i * 360) / N + kay, t = (a * Math.PI) / 180; return dil(yuv(60 + r * Math.sin(t)), yuv(60 - r * Math.cos(t)), a, dolgu, boy); }).join('');
+  const nokta = (b, e) => { let d = ''; for (let i = b; i < e; i++) { const r = 18.6 * Math.sqrt((i + 0.5) / 110), a = i * 2.39996; d += `M${yuv(60 + r * Math.cos(a))} ${yuv(60 + r * Math.sin(a))}h0`; } return d; };
+  return `<svg class="${sinif}" width="${s}" height="${s}" viewBox="0 0 120 120" aria-hidden="true"><g class="yaprak">${sira(360 / N / 2, 16, '#E6EEF0', 1.02)}${sira(0, 16, '#fff', 1.04)}</g><circle cx="60" cy="60" r="21" fill="#E9A91C" stroke="${INK}" stroke-width="1.3"/><g fill="none" stroke-linecap="round"><path d="${nokta(42, 110)}" stroke="#8A5A00" stroke-width="3.500"/><path d="${nokta(42, 110)}" stroke="#FFD65A" stroke-width="2.300"/><path d="${nokta(0, 42)}" stroke="#7E7A12" stroke-width="2.700"/><path d="${nokta(0, 42)}" stroke="#D3CE4A" stroke-width="1.600"/></g></svg>`;
+}
+/** Günlükteki üç hal, yandan: 0 açık, 1 yarı kapalı, 2 kapanıp eğilmiş papatya. */
+export function papatyaHali(hal, s) {
+  const [acik, n, egim] = [[84, 11, 0], [40, 9, 0], [15, 6, 138]][hal], x = hal === 2 ? 78 : 60, y = hal === 2 ? 46 : 58;
+  const L = Array.from({ length: n }, (_, i) => -acik + (2 * acik * i) / (n - 1)).sort((a, b) => Math.abs(b) - Math.abs(a));
+  return `<svg class="cz" width="${s}" height="${s}" viewBox="0 0 120 120" aria-hidden="true"><path d="${hal === 2 ? 'M56 116C52 80 50 34 66 32Q75 32 78 44' : 'M60 116C58 98 61 84 60 66'}" fill="none" stroke="#3F7F4C" stroke-width="3.400" stroke-linecap="round"/><path d="${hal === 2 ? 'M53 92Q40 90 34 78M53 84Q62 82 68 72' : 'M59 98Q44 96 37 84M59 92Q72 90 80 78'}" fill="none" stroke="#3F7F4C" stroke-width="2.600" stroke-linecap="round"/><g transform="rotate(${egim} ${x} ${y})">${hal === 0 ? `<path d="M${x - 15} ${y - 3}Q${x} ${y - 24} ${x + 15} ${y - 3}Z" fill="#F2BC2E" stroke="${INK}" stroke-width="1.3"/>` : ''}${L.map((a) => dil(x + yuv(a / 9), y - 3, a, '#fff', hal === 0 ? 1.08 : 1.12)).join('')}<path d="M${x - 13} ${y - 6}Q${x - 11} ${y + 9} ${x} ${y + 9}Q${x + 11} ${y + 9} ${x + 13} ${y - 6}Q${x} ${y + 1} ${x - 13} ${y - 6}Z" fill="#7FB46E" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/></g></svg>`;
 }
 export const HAP = `<svg class="cz" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><g transform="rotate(-40 14 14)"><rect x="3" y="9" width="22" height="10" rx="5" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M14 9h6a5 5 0 0 1 0 10h-6z" fill="#FFAE42" stroke="${INK}" stroke-width="2"/></g></svg>`;
 export const TIK = '<svg class="cz" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#DDF3C8"/><path d="M9.500 17.500l5 5 10-11" fill="none" stroke="#1F7A4D" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';

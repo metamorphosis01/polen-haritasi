@@ -1,7 +1,7 @@
 import { indir, gunlukAl, polen, yel, yagis, durum, yerel, ss, rahatSaat, AY, SAAT } from './veri.js';
-import { ESIK, KART, SOZ, seviye, seviyeAdi, basamak, olcek, ruzgarRengi, yagisRengi } from './seviye.js';
-import { zamanGrafigi, ust, sira as zSira } from './grafik.js';
-import { BITKILER, TAHMINLI, bitki } from './bitkiler.js';
+import { ESIK, KART, SOZ, seviye, seviyeAdi, basamak, olcek, ruzgarRengi, yagisRengi, takvimRengi } from './seviye.js';
+import { zamanGrafigi, ust, sira as zSira, nedenGrafigi } from './grafik.js';
+import { BITKILER, TAHMINLI, bitki, latince } from './bitkiler.js';
 import { aktif, arada, siradaki, mevsimYazi, ve, kk } from './mevsim.js';
 import { yolPoleni, oneri } from './yol.js';
 import { korunmaCiz } from './korunma-ciz.js';
@@ -12,7 +12,7 @@ import * as GH from './hesap.js';
 import { mesaj, KARDES } from './mesaj.js';
 import { Harita } from './harita.js';
 import { acilis, SABLON } from './acilis.js';
-import { bitkiCiz, simge, papatya, HAP, TIK } from './cizim.js';
+import { bitkiCiz, simge, papatya, papatyaHali, HAP, TIK } from './cizim.js';
 
 let bellek = null; try { bellek = window.localStorage; } catch { /* kapalı olabilir */ }
 const D = depo(bellek || { getItem() { throw 0; }, setItem() { throw 0; }, removeItem() { throw 0; } });
@@ -59,6 +59,28 @@ async function yukle() {
   V.bekle = false; if (V.mod === 'gercek') simdikiYenile();
 }
 const yilAc = async () => (HS.yil ||= await GH.yilHazirla(HS.gun, await jsonAl('yil-2026')));
+/** İlin yıllık küçük dosyası; aynı il ikinci kez inmez. */
+const ilAl = (il) => ((HS.il ||= {})[il] ||= jsonAl('il/' + GH.ilSira(HS.gun, il)).then(GH.ilHazirla).catch((e) => { delete HS.il[il]; throw e; }));
+/** "Bu puan nereden geldi?" bölümü: açılınca dosyasını indirir. h ve g hangi günse o günün parçaları. */
+const ND = { acik: false };
+function nedenBolumu(h, n, g, yil, yenile) {
+  const p = GH.puan(h, n, g); if (p === null) return ''; let ic = '';
+  if (ND.acik) {
+    const k = yil ? h.yer[n][1] : 'gun'; if (ND.k !== k || (yil ? false : ND.ur !== HS.gun.uretim)) { ND.k = k; ND.ur = HS.gun.uretim; ND.v = null; ND.hata = false; (yil ? ilAl(k) : gunlukAl('data/hesap/neden.json').then(GH.nedenHazirla)).then((v) => { if (ND.k === k) { ND.v = v; yenile(); } }, () => { if (ND.k === k) { ND.hata = true; yenile(); } }); }
+    const q = ND.v && (yil ? ND.v.neden(n, g) : ND.v(n, h.gunler[g]));
+    ic = q ? `${nedenGrafigi(GH.basamakla(p, q), p)}<p class="birim">Çubuklar 0-100 ölçeğinde. Uygun hava: 18 km/s rüzgar, kuru, 15 °C, %50 nem. Her parça, aynı hesap o hava uygun sayılarak yeniden yapılıp bulunur.</p>` : `<p class="kucuk" role="status">${ND.hata ? 'Bu bilgi inmedi. İnternet bağlantına bakıp yeniden aç.' : ND.v ? 'Bu gün için ayrıntı yok.' : 'Geliyor...'}</p>`;
+  }
+  return `<details class="ndk"${ND.acik ? ' open' : ''}><summary data-neden>${simge('ruz', 20)}Genel puan ${p}, nereden geldi?</summary><div class="ic">${ic}</div></details>`;
+}
+/** Panelde başlığa dokununca bölümü açar veya kapar. */
+const nedenBagla = (el, ciz) => el.addEventListener('click', (e) => { if (!e.target.closest('[data-neden]')) return; e.preventDefault(); ND.acik = !ND.acik; if (ND.hata) ND.k = null; ciz(); });
+/** Yazdıkça altında en çok 7 öneri çıkaran yer arama kutusu. Seçilince kutunun change olayı çalışır. */
+function oneriBagla(kutu) {
+  const l = document.createElement('div'); l.className = 'onr'; l.hidden = true; kutu.after(l); kutu.setAttribute('autocomplete', 'off');
+  const ara = () => { const q = kc(kutu.value); if (!q || document.activeElement !== kutu) { l.hidden = true; return; } const il = ILLER.map((c) => c[0]).filter((x) => kc(x).startsWith(q)).sort((a, b) => a.localeCompare(b, 'tr')), ic = HS.gun.yer.filter((c) => kc(c[0]).startsWith(q)).map((c) => `${c[0]}, ${c[1]}`).sort((a, b) => a.localeCompare(b, 'tr')), t = [...(kutu.dataset.il === undefined ? il : []), ...ic].slice(0, 7); l.hidden = !t.length; l.replaceChildren(...t.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.textContent = x; return b; })); };
+  kutu.addEventListener('input', ara); kutu.addEventListener('blur', () => { l.hidden = true; }); l.addEventListener('pointerdown', (e) => e.preventDefault()); l.addEventListener('mousedown', (e) => e.preventDefault());
+  l.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); kutu.value = b.textContent; l.hidden = true; kutu.dispatchEvent(new Event('change')); kutu.blur(); });
+}
 let kapat = null, simdikiYenile = () => {};
 
 /* ---------- Karşılama ---------- */
@@ -183,6 +205,7 @@ function haritaEkrani() {
 /* ---------- Günlük puan (ilçe hesabı) ---------- */
 const KANIT = ['', 'bölge tahmini', 'yakında kayıtlı', 'ilçede kayıtlı'];
 function ilceNo() { const y = HS.gun.yer; if (y[A.ilce] && y[A.ilce][1] === ILLER[A.il][0]) return A.ilce; const i = ILLER[A.il]; let en = 1e9, n = 0; y.forEach((c, q) => { if (c[1] !== i[0]) return; const d = Math.hypot(c[2] - i[1], c[3] - i[2]); if (d < en) { en = d; n = q; } }); return en < 1e9 ? n : GH.enYakin(HS.gun, i[1], i[2]); }
+const latSatir = (id) => (latince(id) ? `<p class="kucuk"><i class="lat" lang="la">${latince(id)}</i></p>` : '');
 const adi = (id) => (id === 'cayir' ? 'Çayır' : id === 'servi' ? 'Servi ve ardıç' : HS.gun.kural[id]?.kisa) || (bitki(id) ? kisa(bitki(id)) : id);
 const adUzun = (id) => (id === 'servi' ? adi(id) : HS.gun.kural[id]?.ad || adi(id));
 /** Avrupa modeliyle uyumu düşük çıkanlar; kaynak: data/hesap/README.md, sınama tablosu. */
@@ -234,6 +257,7 @@ function gunEkrani() {
     <p class="msj">${p === null ? 'Bu ilçe için bugün hesap yapılamadı.' : mesaj(s, l.filter((x) => x.v >= (l[0].v || 0) * 0.5).map((x) => adi(x.id)), hv, dun, n * 7 + g)}</p>
     <dl class="hv"><div><dt>Rüzgar${saatli ? ', ' + ss(z.saat) : ''}</dt><dd>${w ? `${Math.round(saatli ? kms(w) : hv.ruzgar)} km/s` : yz(hv.ruzgar, 'km/s')}</dd><dd class="kc">${w && kms(w) > 1 ? yonAdi(w) : ''}</dd></div><div><dt>Yağış, gün</dt><dd>${yz(hv.yagmur, 'mm', hv.yagmur && hv.yagmur < 10 ? 1 : 0)}</dd></div><div><dt>Sıcaklık, gün</dt><dd>${yz(hv.sicaklik, '°C')}</dd></div></dl>
     ${getiren(h, n, g, w)}<div id="gr">${grafik()}</div>
+    ${nedenBolumu(h, n, g, yil, () => hr.canli && ciz())}
     ${l.length ? `<div><p class="birim">Puanı yapan bitkiler (0-100)</p><div class="hava">${l.slice(0, 6).map((x) => dugme('gk:' + x.id, null, `<span>${adi(x.id)}</span><em>${x.v}</em><u><i class="t" style="width:${Math.max(1, x.v)}%"></i></u><small>${ZAYIF.includes(x.id) ? 'zayıf tahmin' : KANIT[x.kanit] || ''}</small>`)).join('')}</div></div>` : ''}
     ${benim.length ? `<p class="kucuk"><strong>Senin bitkilerin:</strong> ${benim.map((x) => `${kk(adi(x.id))} ${x.v}`).join(', ')}</p>` : ''}
     <a class="buyuk orta" href="#korunma">${simge('umb')}Bugün ne yapmalıyım?</a>${dugme('yil', null, yil ? 'Bugüne dön' : "2026'yı gün gün izle", 'ikinci')}
@@ -244,6 +268,7 @@ function gunEkrani() {
   $('#kay').addEventListener('input', (e) => { dur(); koy(+e.target.value); ciz(); });
   $('#oy').onclick = () => { if (H.oyna) dur(); else { H.oyna = true; clearInterval(sayac); sayac = setInterval(() => { koy(((saatli ? H.s : H.gun) + 1) % (son + 1)); ciz(); }, saatli ? 220 : yil ? 260 : 900); } ciz(); };
   $('#yk').onclick = () => hr.yakin(1.6); $('#uz').onclick = () => hr.yakin(1 / 1.6); akisBagla(hr);
+  nedenBagla($('#pn'), () => ciz());
   $('#pn').addEventListener('click', (e) => { const v = e.target.closest('.zg'); if (!v) return; dur(); const i = zSira(e, v); if (saatli) H.s = i * t.adim; else H.gun = Math.max(0, Math.min(h.gunler.length - 31, H.gun - 15)) + i; ciz(); });
   $('#ilce').onchange = (e) => sec(+e.target.value);
   $('#il').onchange = (e) => {
@@ -271,7 +296,7 @@ function neredeEkrani() {
   if (N.k === null || (N.k !== 'puan' && !HS.gun.polen[N.k])) N.k = A.bitkiler.find((x) => HS.gun.polen[x]) || 'zeytin';
   let h = N.mod === 'yil' ? HS.yil : HS.gun, not = '', sayac = 0;
   ekran.innerHTML = `<div class="nerede"><header>${bas}<p class="sub kucuk">İlçedeki bitkiler, açma zamanı ve günün havasından hesaplanır. Tahmindir, ölçüm değildir.</p></header>
-  <div class="n-sec"><label>Bitki<select id="bit"><option value="puan">Hepsi (genel puan)</option>${ids.map((x) => `<option value="${x}">${adUzun(x)}</option>`).join('')}</select></label><label>Harita<select id="gor"><option value="uc">O günkü polen uçuşu</option><option value="yer">Bitki nerede var</option></select></label><label>İlçe ara<input id="ara" type="search" list="dl" placeholder="Örneğin Kadıköy" autocomplete="off"></label><datalist id="dl">${HS.yer.ilceler.map((c) => `<option value="${c[0]}, ${c[1]}">`).join('')}</datalist></div>
+  <div class="n-sec"><label>Bitki<select id="bit"><option value="puan">Hepsi (genel puan)</option>${ids.map((x) => `<option value="${x}">${adUzun(x)}</option>`).join('')}</select></label><label>Harita<select id="gor"><option value="uc">Günlük uçuş</option><option value="yer">Bitki nerede var</option></select></label><label>İlçe ara<input id="ara" type="search" data-il="yok" placeholder="Örneğin Kadıköy"></label></div>
   <div class="mod" id="md" role="group" aria-label="Dönem"></div>
   <div class="n-har"><div class="h-harita" id="hr"><div class="ipu" id="ipu" hidden></div></div><div class="n-alt"><div class="lej" id="lej"></div>${akisDugme()}<div class="h-dug"><button type="button" class="yuv" id="yk" aria-label="Yakınlaş">${simge('plus')}</button><button type="button" class="yuv" id="uz" aria-label="Uzaklaş">${simge('minus')}</button></div></div></div>
   <div class="h-zaman"><button type="button" class="oynat" id="oy"></button><input type="range" id="kay" min="0" step="1" aria-label="Gün"><output id="sa" for="kay"></output></div>
@@ -290,13 +315,14 @@ function neredeEkrani() {
     k.max = h.gunler.length - 1; k.value = g; k.setAttribute('aria-valuetext', z.tarih); yaz($('#sa'), `${z.tarih}<small>${N.mod === 'yil' ? z.yil : g === bg ? 'Bugün' : z.ad}</small>`);
     const say = [0, 0, 0, 0]; for (let i = 0; i < h.yer.length; i++) { const q = deg(i); if (q !== null) say[GH.sinif(h, q)]++; }
     const iller = GH.ilSirasi(h, N.k, g).slice(0, 6), yg = GH.yaygin(h, g).slice(0, 8), tp = N.mod === 'yil' ? GH.tepeGun(h, N.k) : g, cok = say[2] + say[3];
-    yaz($('#ul'), `<h2>${ad()}, ${z.tarih}</h2><p>${cok ? `<strong>${cok} ilçede</strong> yüksek veya çok yüksek, ${say[1]} ilçede orta.` : say[1] ? `<strong>${say[1]} ilçede</strong> orta, yüksek olan ilçe yok.` : 'Bugün hiçbir ilçede kayda değer uçuş yok.'}</p>${ZAYIF.includes(N.k) ? '<p class="kucuk uyar"><strong>Zayıf tahmin.</strong> Bu bitkide hesabımız Avrupa modeliyle tutmadı, yaklaşık bak.</p>' : ''}
+    yaz($('#ul'), `<h2>${ad()}, ${z.tarih}</h2>${latSatir(N.k)}<p>${cok ? `<strong>${cok} ilçede</strong> yüksek veya çok yüksek, ${say[1]} ilçede orta.` : say[1] ? `<strong>${say[1]} ilçede</strong> orta, yüksek olan ilçe yok.` : 'Bugün hiçbir ilçede kayda değer uçuş yok.'}</p>${ZAYIF.includes(N.k) ? '<p class="kucuk uyar"><strong>Zayıf tahmin.</strong> Bu bitkide hesabımız Avrupa modeliyle tutmadı, yaklaşık bak.</p>' : ''}
     ${tp !== g ? dugme('tepe', null, `En yoğun gününe git: ${tarih(tp).tarih}`, 'ikinci') : ''}
     ${iller.length ? `<div><p class="birim">En çok görülen iller (ilçe ortalaması, 0-100)</p><div class="hava">${iller.map((x) => `<div class="hu"><span>${x.il}</span><em>${x.v}</em><u><i class="t" style="width:${x.v}%"></i></u></div>`).join('')}</div></div>` : ''}
     <div><p class="birim">${N.mod === 'yil' ? 'O gün' : g === bg ? 'Bugün' : 'O gün'} en yaygın polenler (orta ve üstü ilçe sayısı)</p>${yg.length ? `<div class="hava">${yg.map((x) => dugme('nk:' + x.id, N.k === x.id, `<span>${adi(x.id)}</span><em>${x.ilce}</em><u><i class="t" style="width:${Math.max(1, x.ilce / 9.73)}%"></i></u>`)).join('')}</div>` : '<p>Kayda değer uçan polen yok.</p>'}</div>`);
     const uc = GH.ucanlar(h, N.ilce, g).slice(0, 6), tk = GH.acmaTakvimi(HS.yil || h, N.ilce), yg0 = (Date.parse(h.gunler[g]) - Date.parse(h.gunler[g].slice(0, 4) + '-01-01')) / 864e5;
     yaz($('#pn'), `<h2>${y[0]}, ${y[1]}</h2><p class="yan2"><span class="kare" style="background:${GH.puanRengi(h, v)}"></span><strong>${ad()}: ${v === null ? 'bilinmiyor' : `${v}/100, ${['düşük', 'orta', 'yüksek', 'çok yüksek'][GH.sinif(h, v)]}`}</strong></p><p>${GH.neden(v, hv, g ? GH.hava(h, N.ilce, g - 1) : null)}${kn ? ` Kaynak: ${KANIT[kn]}.` : ''}</p>
     <dl class="hv"><div><dt>Yağmur</dt><dd>${hv.yagmur.toFixed(hv.yagmur && hv.yagmur < 10 ? 1 : 0).replace('.', ',')} mm</dd></div><div><dt>Rüzgar</dt><dd>${Math.round(hv.ruzgar)} km/s</dd></div><div><dt>Sıcaklık</dt><dd>${hv.sicaklik} °C</dd></div></dl>
+    ${nedenBolumu(h, N.ilce, g, N.mod === 'yil', () => hr.canli && ciz())}
     ${N.mod === 'yil' ? `<div><p class="birim">Bu ilçede yıl boyunca (0-100). Bir güne gitmek için dokun.</p><div class="yilc" id="yc">${yilCiz()}<i style="left:${((g + 0.5) / h.gunler.length) * 100}%"></i></div><div class="ayc">${AY.map((a) => `<span>${a.slice(0, 1)}</span>`).join('')}</div></div>` : ''}
     ${uc.length ? `<div><p class="birim">O gün bu ilçede uçanlar (0-100)</p><div class="hava">${uc.map((x) => dugme('nk:' + x.id, N.k === x.id, `<span>${adi(x.id)}</span><em>${x.v}</em><u><i class="t" style="width:${Math.max(1, x.v)}%"></i></u><small>${ZAYIF.includes(x.id) ? 'zayıf tahmin' : KANIT[x.kanit] || ''}</small>`)).join('')}</div></div>` : ''}
     ${tk.length ? `<div><h3>Çiçeklenme takvimi</h3><p class="birim">İlçenin yıllık poleninde payı en yüksek ${tk.length} bitki, 2026. Çizgi seçili gün.</p><div class="act"><div class="bs"><span></span><u>${AY.map((a) => `<b>${a.slice(0, 1)}</b>`).join('')}</u></div>${tk.map((x) => `<div><span>${adi(x.id)}<small>%${x.pay.toFixed(1).replace('.', ',')}, ${KANIT[x.kanit] || 'bilinmiyor'}</small></span><u><i style="left:${x.bas / 3.65}%;width:${(x.son - x.bas) / 3.65}%"></i><s style="left:${yg0 / 3.65}%"></s></u></div>`).join('')}</div></div>` : ''}`);
@@ -311,6 +337,7 @@ function neredeEkrani() {
   $('#bit').onchange = (e) => { N.k = e.target.value; ciz(); }; $('#gor').onchange = (e) => { N.gor = e.target.value; if (N.gor === 'yer' && N.k === 'puan') N.k = 'zeytin'; ciz(); }; akisBagla(hr);
   $('#ara').onchange = (e) => { const kc = (t) => t.toLocaleLowerCase('tr'), q = kc(e.target.value.trim()); if (!q) return; const L = HS.gun.yer; let i = L.findIndex((c) => kc(`${c[0]}, ${c[1]}`) === q); if (i < 0) i = L.findIndex((c) => kc(c[0]).startsWith(q)); if (i < 0) i = L.findIndex((c) => kc(c[1]).startsWith(q)); if (i < 0) not = 'Bu adla ilçe bulunamadı.'; else { not = ''; N.ilce = i; hr.git(); } ciz(); };
   dinle(ekran.firstElementChild, (a, d) => { if (a === 'nm') { dur(); if (d === 'yil') yila(N.mod === 'yil' && h ? N.gun : undefined); else { N.mod = 'bugun'; h = HS.gun; N.gun = Math.max(0, bg); not = ''; ciz(); } } else if (a === 'nk') { N.k = d; ciz(); } else if (a === 'tepe') { dur(); N.gun = GH.tepeGun(h, N.k); ciz(); } });
+  nedenBagla($('#pn'), () => ciz()); oneriBagla($('#ara'));
   $('#pn').addEventListener('click', (e) => { const c = e.target.closest('#yc'); if (!c) return; const r = c.getBoundingClientRect(); dur(); N.gun = Math.floor(((e.clientX - r.left) / r.width) * h.gunler.length); ciz(); });
   simdikiYenile = () => { if (N.mod === 'bugun') git(); }; kapat = () => { dur(); hr.kapat(); };
   ciz(); if (N.mod === 'yil' && (!h || N.ilk)) yila(N.ilk ? undefined : N.gun);
@@ -332,8 +359,8 @@ function yolEkrani() {
   const L = HS.gun.yer, bugun = yerel(Date.now()).anahtar, tm = [gunEkle(bugun, 1)], ad = (i) => (L[i][0] === L[i][1] ? L[i][0] : `${L[i][0]}, ${L[i][1]}`);
   if (Y.a === null) { Y.a = ilceNo(); Y.tb = L[Y.a][1] === 'Ankara' ? 'İzmir' : 'Ankara'; Y.b = yerBul(Y.tb); } if (!Y.tarih || Y.tarih < bugun) Y.tarih = bugun; if (Y.saat === null) Y.saat = Math.min(21, Math.max(8, yerel(Date.now()).saat + 1));
   let not = '', r = null, dr = null, sayac = 0;
-  ekran.innerHTML = `<div class="nerede yolk"><header>${bas}</header><section class="n-kart yf"><div class="yy"><label>Nereden<input id="ya" type="search" list="yl" autocomplete="off" placeholder="İl veya ilçe"></label><button type="button" class="yuv" id="ters" aria-label="Yönü değiştir">${simge('swap', 22)}</button><label>Nereye<input id="yb" type="search" list="yl" autocomplete="off" placeholder="İl veya ilçe"></label></div><datalist id="yl">${[...ILLER.map((c) => c[0])].sort((x, y) => x.localeCompare(y, 'tr')).map((x) => `<option value="${x}">`).join('')}${L.map((c) => `<option value="${c[0]}, ${c[1]}">`).join('')}</datalist>
-  <div class="yt"><div class="mod" id="gn" role="group" aria-label="Gün"></div><label>Tarih<input id="tr" type="date" min="${bugun}" max="${gunEkle(bugun, 365)}"></label><label>Çıkış saati <strong id="cy"></strong><input type="range" id="cs" min="0" max="23" step="1"></label></div><p id="nt" role="status" class="kucuk"></p></section>
+  ekran.innerHTML = `<div class="nerede yolk"><header>${bas}</header><section class="n-kart yf"><div class="yy"><label>Nereden<input id="ya" type="search" placeholder="İl veya ilçe"></label><button type="button" class="yuv" id="ters" aria-label="Yönü değiştir">${simge('swap', 22)}</button><label>Nereye<input id="yb" type="search" placeholder="İl veya ilçe"></label></div>
+  <div class="yt"><div class="mod" id="gn" role="group" aria-label="Gün"></div><label><span>Tarih <strong id="ty"></strong></span><input id="tr" type="date" min="${bugun}" max="${gunEkle(bugun, 365)}"></label><label>Çıkış saati <strong id="cy"></strong><input type="range" id="cs" min="0" max="23" step="1"></label></div><p id="nt" role="status" class="kucuk"></p></section>
   <div class="n-har"><div class="h-harita" id="hr"></div><div class="n-alt"><div class="lej" id="lej"></div>${akisDugme()}<div class="h-dug"><button type="button" class="yuv" id="yk" aria-label="Yakınlaş">${simge('plus')}</button><button type="button" class="yuv" id="uz" aria-label="Uzaklaş">${simge('minus')}</button></div></div></div>
   <section id="ul" class="n-kart"></section><section id="pn" class="n-kart"></section></div>`;
   const h = HS.gun, sirasi = (t) => h.gunler.indexOf(t), varis = (x) => { const t = Y.saat + x * r.saat; return { t: gunEkle(Y.tarih, Math.floor(t / 24)), s: t % 24 }; };
@@ -347,13 +374,13 @@ function yolEkrani() {
   const yilGerek = async () => { if (tahminli() || HS.yil) return; not = 'Geçen yılın verisi iniyor...'; ciz(); try { await yilAc(); not = ''; dk = ''; } catch { not = 'Geçen yılın verisi inmedi. İnternet bağlantına bak.'; } if (hr.canli) ciz(); };
   const ciz = () => {
     const say = (x) => ss(Math.round((x % 24) * 4) / 4), na = Y.ta || L[Y.a][0], nb = Y.tb || L[Y.b][0]; $('#ak').hidden = !T(); for (const [k, i] of [['#ya', Y.a], ['#yb', Y.b]]) if (document.activeElement !== $(k)) $(k).value = (k === '#ya' ? Y.ta : Y.tb) || ad(i);
-    yaz($('#gn'), [[bugun, 'Bugün'], [tm[0], 'Yarın']].map(([t, a]) => dugme('gun:' + t, Y.tarih === t, a)).join('')); $('#tr').value = Y.tarih; $('#cs').value = Y.saat; $('#cs').setAttribute('aria-valuetext', ss(Y.saat)); yaz($('#cy'), ss(Y.saat)); yaz($('#nt'), not);
+    yaz($('#gn'), [[bugun, 'Bugün'], [tm[0], 'Yarın']].map(([t, a]) => dugme('gun:' + t, Y.tarih === t, a)).join('')); $('#tr').value = Y.tarih; { const q = yerel(Date.parse(Y.tarih + 'T12:00:00+03:00')); yaz($('#ty'), `${q.tarih} ${q.yil}`); } $('#cs').value = Y.saat; $('#cs').setAttribute('aria-valuetext', ss(Y.saat)); yaz($('#cy'), ss(Y.saat)); yaz($('#nt'), not);
     yaz($('#lej'), olcek(tahminli() ? 'Polen puanı (0-100)' : 'Dönem ortalaması (0-100)', GH.basamaklar(h), [0, ...h.sinif, 100])); hr.ciz(); if (!r) { yaz($('#ul'), ''); yaz($('#pn'), ''); return; }
     const ok = tahminli(), z = yerel(Date.parse(Y.tarih + 'T12:00:00+03:00')), v = dr.map((d) => { const q = varis(d.x); return { ...d, ...q, p: puani(d.ilce, q.t) }; }), bilinen = v.filter((x) => x.p !== null);
     const sk = `${Math.floor(r.saat)} sa ${Math.round((r.saat % 1) * 60 / 5) * 5} dk`, ustu = `<h2>${na} - ${nb}</h2><p class="sub">Yaklaşık ${Math.round(r.km / 5) * 5} km, molasız ${sk}. ${z.tarih} ${z.yil}, ${ss(Y.saat)} çıkış, ${say(varis(1).s)} varış.</p>`;
     if (!bilinen.length) { yaz($('#ul'), ustu); yaz($('#pn'), ''); return; }
     const tp = bilinen.reduce((a, b) => (b.p > a.p ? b : a)), s = GH.sinif(h, tp.p), ort = Math.round(bilinen.reduce((a, b) => a + b.p, 0) / bilinen.length), X0 = 34, W = 322, yy = (p) => 118 - p, w = W / v.length;
-    const svg = `<svg class="zg" viewBox="0 0 360 156" role="img" aria-label="Yol boyunca polen puanı, en yüksek ${tp.p}, ${L[tp.ilce][0]}">${[0, ...h.sinif, 100].map((q) => `<path d="M${X0} ${yy(q)}H${X0 + W}" class="${q ? 'gc' : 'ge'}"/><text x="${X0 - 5}" y="${yy(q) + 3.5}" text-anchor="end" class="gb">${q}</text>`).join('')}${v.map((q, i) => (q.p ? `<rect x="${(X0 + i * w).toFixed(1)}" y="${yy(q.p)}" width="${(w + 0.2).toFixed(1)}" height="${q.p}" fill="${GH.puanRengi(h, Math.max(14, q.p))}"/>` : '')).join('')}${tp.p >= 5 ? `<path d="M${X0 + (v.indexOf(tp) + 0.5) * w} ${yy(tp.p) - 2}V12" class="gs"/>` : ''}${[0, 0.25, 0.5, 0.75, 1].map((q) => `<path d="M${X0 + q * W} 118v4" class="ge"/><text x="${X0 + q * W}" y="133" class="gb" text-anchor="${q === 0 ? 'start' : q === 1 ? 'end' : 'middle'}">${say(varis(q).s)}</text>`).join('')}<text x="${X0}" y="150" class="ga">${na}</text><text x="${X0 + W}" y="150" class="ga" text-anchor="end">${nb}</text></svg>`;
+    const svg = `<svg class="zg" viewBox="0 0 360 156" role="img" aria-label="Yol boyunca polen puanı, en yüksek ${tp.p}, ${L[tp.ilce][0]}">${[0, ...h.sinif, 100].map((q) => `<path d="M${X0} ${yy(q)}H${X0 + W}" class="${q ? 'gc' : 'ge'}"/><text x="${X0 - 5}" y="${yy(q) + 3.5}" text-anchor="end" class="gb">${q}</text>`).join('')}${v.map((q, i) => (q.p ? `<rect x="${(X0 + i * w).toFixed(1)}" y="${yy(q.p)}" width="${(w + 0.2).toFixed(1)}" height="${q.p}" fill="${GH.puanRengi(h, Math.max(14, q.p))}"/>` : '')).join('')}${tp.p >= 5 ? ((x) => `<path d="M${x} ${yy(tp.p) - 2}V${yy(tp.p) - 9}" class="gs"/><text x="${x}" y="${Math.max(9, yy(tp.p) - 13)}" class="ga" text-anchor="${x < X0 + 75 ? 'start' : x > X0 + W - 75 ? 'end' : 'middle'}">En yoğun: ${L[tp.ilce][0]}, ${tp.p}</text>`)(X0 + (v.indexOf(tp) + 0.5) * w) : ''}${[0, 0.25, 0.5, 0.75, 1].map((q) => `<path d="M${X0 + q * W} 118v4" class="ge"/><text x="${X0 + q * W}" y="133" class="gb" text-anchor="${q === 0 ? 'start' : q === 1 ? 'end' : 'middle'}">${say(varis(q).s)}</text>`).join('')}<text x="${X0}" y="150" class="ga">${na}</text><text x="${X0 + W}" y="150" class="ga" text-anchor="end">${nb}</text></svg>`;
     yaz($('#ul'), `${ustu}<p class="birim">Yol boyunca polen puanı (0-100), geçiş saatine göre</p>${svg}${ok ? '' : `<p class="kucuk uyar"><strong>Tahmin değil, dönem ortalaması.</strong> Bu tarih için hava tahmini yok. 2026'nın aynı günlerinin (7 gün öncesi ve sonrası) ortalamasını gösteriyoruz.</p>`}`);
     const bitk = ok ? GH.ucanlar(h, tp.ilce, sirasi(tp.t)).slice(0, 4).map((x) => [x.id, x.v]) : HS.yil ? Object.keys(HS.yil.polen).map((k) => [k, GH.donemOrtalamasi(HS.yil, k, tp.ilce, tp.t.slice(5))]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
     // Hava tahmini olan günlerin aynı yol için karşılaştırması
@@ -367,7 +394,7 @@ function yolEkrani() {
     hr.etiket(`${na} ile ${nb} arasındaki yol ve ilçe puanları.`);
   };
   const yerSec = (k, e) => { const i = yerBul(e.target.value); if (i < 0) { not = 'Bu adla il veya ilçe bulunamadı.'; ciz(); return; } if (i === (k === 'a' ? Y.b : Y.a)) { not = 'Nereden ve Nereye aynı olamaz.'; ciz(); return; } Y[k] = i; Y['t' + k] = ILLER.find((c) => kc(c[0]) === kc(e.target.value))?.[0] || null; e.target.value = Y['t' + k] || ad(i); yolBul(); };
-  $('#ya').onchange = (e) => yerSec('a', e); $('#yb').onchange = (e) => yerSec('b', e); for (const k of ['#ya', '#yb']) { $(k).onfocus = (e) => e.target.select(); $(k).onblur = () => ciz(); }
+  oneriBagla($('#ya')); oneriBagla($('#yb')); $('#ya').onchange = (e) => yerSec('a', e); $('#yb').onchange = (e) => yerSec('b', e); for (const k of ['#ya', '#yb']) { $(k).onfocus = (e) => e.target.select(); $(k).onblur = () => ciz(); }
   $('#ters').onclick = () => { [Y.a, Y.b, Y.ta, Y.tb] = [Y.b, Y.a, Y.tb, Y.ta]; yolBul(); }; $('#tr').onchange = (e) => { const t = e.target.value; if (t && t >= bugun && t <= gunEkle(bugun, 365)) { Y.tarih = t; ciz(); yilGerek(); } else ciz(); };
   $('#cs').addEventListener('input', (e) => { Y.saat = +e.target.value; yaz($('#cy'), ss(Y.saat)); clearTimeout(sayac); sayac = setTimeout(() => { if (hr.canli) { ciz(); yilGerek(); } }, 120); });
   $('#yk').onclick = () => hr.yakin(1.6); $('#uz').onclick = () => hr.yakin(1 / 1.6); akisBagla(hr);
@@ -378,10 +405,10 @@ function yolEkrani() {
 /* ---------- Takvim ---------- */
 function takvim() {
   let m = buAy();
-  ekran.innerHTML = `<div class="sayfa"><h1>Hangi ay, hangi polen?</h1><div class="aylar" id="ay" role="group" aria-label="Ay seç"></div><section id="oz"></section><ul class="kart tk" id="tk"></ul><p class="sub kucuk">Koyu renk en yoğun dönem. Bitkiye dokununca türlerini görürsün. Bölgene göre birkaç hafta erken veya geç olabilir.</p></div>`;
+  ekran.innerHTML = `<div class="sayfa genis"><h1>Yıllık polen takvimi</h1><section class="kart yt2" id="yk2"></section><h2>Hangi ay, hangi polen?</h2><div class="aylar" id="ay" role="group" aria-label="Ay seç"></div><section id="oz"></section><ul class="kart tk" id="tk"></ul><p class="sub kucuk">Koyu renk en yoğun dönem. Bitkiye dokununca türlerini görürsün. Bölgene göre birkaç hafta erken veya geç olabilir.</p></div>`;
   const sira = [...A.bitkiler.map(bitki), ...BITKILER.filter((b) => !A.bitkiler.includes(b.id))];
   $('#tk').innerHTML = `<li class="eks" aria-hidden="true"><span style="width:34px"></span><span class="ad" style="font-weight:400;font-size:12px">Bitki</span><span class="cub">${AY.map((a) => `<span>${a[0]}</span>`).join('')}</span></li>` + sira.map((b) => { const p = ([x, y], c) => (x <= y ? [[x, y]] : [[x, 12], [1, y]]).map(([q, r]) => `<i class="${c}" style="left:${((q - 1) / 12) * 100}%;width:${((r - q + 1) / 12) * 100}%"></i>`).join('');
-    return `<li data-id="${b.id}"><details><summary>${bitkiCiz(b.cizim, 34)}<span class="ad">${kisa(b)}</span><span class="cub" aria-hidden="true">${p(b.ay, '')}${b.tepe ? p(b.tepe, 't') : ''}<b></b></span></summary><p><strong>${mevsimYazi(b).replace(/^./, (h) => h.toLocaleUpperCase('tr'))}.</strong> ${b.tur.join(', ')}.${b.id === 'kavak' ? ' Havada uçuşan pamukçuk polen değildir.' : ''}</p>${dugme('goster:' + b.id, null, 'Haritada göster', 'duz')}</details></li>`; }).join('');
+    return `<li data-id="${b.id}"><details><summary>${bitkiCiz(b.cizim, 34)}<span class="ad">${kisa(b)}</span><span class="cub" aria-hidden="true">${p(b.ay, '')}${b.tepe ? p(b.tepe, 't') : ''}<b></b></span></summary><p><strong>${mevsimYazi(b).replace(/^./, (h) => h.toLocaleUpperCase('tr'))}.</strong> ${b.tur.map((x) => `${x} <i class="lat" lang="la">${latince(x)}</i>`).join(', ')}.${b.id === 'kavak' ? ' Havada uçuşan pamukçuk polen değildir.' : ''}</p>${dugme('goster:' + b.id, null, 'Haritada göster', 'duz')}</details></li>`; }).join('');
   const ciz = () => {
     yaz($('#ay'), AY.map((a, i) => dugme('ay:' + i, i === m, a[0], '', `aria-label="${a}"`)).join(''));
     const v = aktif(m), s = siradaki(m), benim = v.filter((b) => A.bitkiler.includes(b.id));
@@ -390,7 +417,34 @@ function takvim() {
     for (const li of $('#tk').children) { if (!li.dataset.id) continue; li.className = arada(bitki(li.dataset.id).ay, m) ? 'var' : ''; $('b', li).style.left = ((m + 0.5) / 12) * 100 + '%'; }
   };
   dinle($('#ay'), (_, d) => { m = +d; ciz(); });
-  dinle($('#tk'), (_, d) => { H.k = d; H.ay = m; H.mod = 'ay'; H.elle = true; location.hash = '#harita'; }); ciz();
+  dinle($('#tk'), (_, d) => { H.k = d; H.ay = m; H.mod = 'ay'; H.elle = true; location.hash = '#harita'; }); ciz(); ilceTakvimi($('#yk2'));
+}
+/** Seçili ilçede bütün bitki gruplarının 2026 boyunca haftalık uçuşu: her satır bir bitki, her göze bir hafta. */
+function ilceTakvimi(el) {
+  let canli = true; kapat = () => { canli = false; }; simdikiYenile = () => canli && ciz();
+  let v = null, vil = '', hata = false, sec = null; const g1 = (w) => new Date(Date.UTC(2026, 0, 1 + w * 7)), gun = (d) => `${d.getUTCDate()} ${AY[d.getUTCMonth()]}`;
+  const ciz = () => {
+    if (!HS.gun) return yaz(el, `<p role="status">${V.bekle ? 'Takvim geliyor...' : 'Takvim gelmedi. İnternet bağlantına bak.'}</p>`);
+    const h = HS.gun, n = ilceNo(), y = h.yer[n]; if (vil !== y[1]) { vil = y[1]; v = null; hata = false; sec = null; ilAl(vil).then((x) => { if (canli && vil === h.yer[ilceNo()][1]) { v = x; ciz(); } }, () => { if (canli) { hata = true; ciz(); } }); }
+    const iller = [...new Set(h.yer.map((c) => c[1]))].sort((a, b) => a.localeCompare(b, 'tr')), bas = `<h2>${y[0]}, ${y[1]}</h2><p class="kucuk">32 bitki grubu, 2026'da hafta hafta. Satıra dokun, o haftayı oku.</p><div class="sec"><select id="ti" aria-label="İl seç">${iller.map((a) => `<option${a === y[1] ? ' selected' : ''}>${a}</option>`).join('')}</select><select id="tc" aria-label="İlçe seç">${h.yer.map((c, i) => [c, i]).filter(([c]) => c[1] === y[1]).sort((a, b) => a[0][0].localeCompare(b[0][0], 'tr')).map(([c, i]) => `<option value="${i}"${i === n ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`;
+    if (!v) return yaz(el, bas + (hata ? `<p role="status">Takvim inmedi. İnternet bağlantına bak.</p>${dugme('tyine', null, 'Yeniden dene', 'ikinci')}` : '<p role="status">Takvim geliyor...</p>'));
+    const tepe = (a) => a.reduce((e, x, i) => (x !== null && x > (a[e] ?? -1) ? i : e), 0), L = v.bitkiler.map((id) => { const a = v.hafta(n, id), t = tepe(a); return { id, a, t, en: a[t] }; });
+    const var_ = L.filter((x) => x.en !== null && x.en >= 1).sort((a, b) => a.t - b.t || b.en - a.en), az = L.filter((x) => x.en !== null && x.en < 1), yok = L.filter((x) => x.en === null), P = { id: 'puan', a: v.hafta(n, 'puan') }; P.t = tepe(P.a);
+    const tr = (x) => (x === null ? '#DDE3E6' : `rgb(${takvimRengi(x).slice(0, 3).map(Math.round)})`), renk = (a) => { const o = []; let s = 0; for (let w = 1; w <= 52; w++) { const c = tr(a[s]); if (w === 52 || tr(a[w]) !== c) { o.push(`${c} ${(s / 0.52).toFixed(2)}% ${(w / 0.52).toFixed(2)}%`); s = w; } } return `linear-gradient(90deg,${o.join()})`; };
+    sec ||= { id: 'puan', w: P.t }; const ad = (id) => (id === 'puan' ? 'Genel puan' : adi(id)), satir = (x, c = '') => `<div class="${c}" data-b="${x.id}"${sec.id === x.id ? ' data-sec' : ''}><span class="iad${x.id !== 'puan' && x.en === null ? ' yok' : ''}">${ad(x.id)}${ZAYIF.includes(x.id) ? '*' : ''}</span><u style="background:${renk(x.a)}"></u></div>`;
+    const s = sec.id === 'puan' ? P : L.find((x) => x.id === sec.id), d = s.a[sec.w], kn = sec.id === 'puan' ? 0 : h.kanit[sec.id]?.[n], son = new Date(+g1(sec.w) + 6 * 864e5), dy = (Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 1)) / 864e5 / 364;
+    yaz(el, `${bas}<div class="isib" role="status">${sec.id === 'puan' ? '' : `<i class="lat" lang="la">${latince(sec.id)}</i><br>`}<strong>${ad(sec.id)}, ${gun(g1(sec.w))} - ${gun(son)}: ${d === null ? 'bilinmiyor' : `${d}/100, ${['düşük', 'orta', 'yüksek', 'çok yüksek'][GH.sinif(h, d)]}`}</strong><br><span class="kucuk">${d === null ? 'Bu bitkinin ilçede kaydını bulamadık. Yok demek değildir.' : `En yoğun haftası ${gun(g1(s.t))}, ${s.a[s.t]}/100.${KANIT[kn] ? ` Kaynak: ${KANIT[kn]}.` : ''}`}</span></div>
+    <div class="isi" id="is"><div class="bas" aria-hidden="true"><span></span><u>${AY.map((a) => `<b>${a.slice(0, 1)}</b>`).join('')}</u></div>${satir(P, 'gnl')}${var_.map((x) => satir(x)).join('')}${az.map((x) => satir(x)).join('')}${yok.map((x) => satir(x)).join('')}<i id="bgn"></i><i id="scz" style="background:#B23A12"></i></div>
+    <div class="lej lejk">${takvimRengi.serit('Haftalık ortalama (0-100)', [0, 2, 8, 20, 50, 100])}Gri: ilçede olup olmadığı bilinmiyor</div>${d === null ? '' : dugme('tharita', null, `${ad(sec.id)} haritasını aç, ${gun(g1(sec.w))}`, 'ikinci')}
+    <p class="birim">Siyah çizgi bugün, kırmızı çizgi seçtiğin hafta. 2026'nın gerçek havasıyla hesaplandı, ölçüm değildir; her yıl biraz kayar. * Zayıf tahmin.</p>`);
+    const yer = () => { const k = $('#is'), u = k?.querySelector('.gnl u'); if (!u) return; const a = u.offsetLeft, w = u.offsetWidth; $('#bgn').style.left = a + Math.min(1, dy) * w + 'px'; $('#scz').style.left = a + ((sec.w + 0.5) / 52) * w + 'px'; }; yer();
+  };
+  el.addEventListener('change', (e) => { if (e.target.id === 'tc') A.ilce = +e.target.value; else if (e.target.id === 'ti') { A.ilce = null; const i = ILLER.findIndex((c) => c[0] === e.target.value); if (i >= 0) A.il = i; A.ilce = ilceNo(); } ayarYaz(); ciz(); });
+  el.addEventListener('click', (e) => { const f = e.target.closest('[data-f]')?.dataset.f; if (f === 'tyine') { vil = ''; return ciz(); } if (f === 'tharita') { N.k = sec.id; N.gor = 'uc'; N.mod = 'yil'; N.gun = Math.min(362, sec.w * 7 + 3); N.ilk = false; N.ilce = ilceNo(); location.hash = '#nerede'; return; }
+    const b = e.target.closest('[data-b]'); if (!b) return; const r = b.querySelector('u').getBoundingClientRect(), x = L_(b.dataset.b); sec = { id: b.dataset.b, w: e.clientX >= r.left ? Math.min(51, Math.floor(((e.clientX - r.left) / r.width) * 52)) : x }; ciz(); });
+  const L_ = (id) => { const a = v.hafta(ilceNo(), id); return a.reduce((e, x, i) => (x !== null && x > (a[e] ?? -1) ? i : e), 0); };
+  addEventListener('resize', ciz2); function ciz2() { if (!canli) return removeEventListener('resize', ciz2); el._h = null; ciz(); }
+  ciz();
 }
 
 /* ---------- Günlüğüm ---------- */
@@ -398,14 +452,14 @@ function gunluk() {
   const gun = () => sonGunler(Date.now(), 14); let tarih = yerel(Date.now()).anahtar, k, not = '', sil = false;
   const bos = () => ({ y: null, s: [0, 0, 0, 0], i: false }), ac = (t) => { tarih = t; k = structuredClone(D.gunler()[t] || bos()); }; ac(tarih);
   ekran.innerHTML = '<div class="sayfa" id="g"></div>';
-  const yuz = (y, s) => papatya(s, { gozluk: y === 1, uzgun: y === 2 });
+  const yuz = (y, s) => papatyaHali(y, s);
   const ciz = () => {
     const G = D.gunler(), bugun = yerel(Date.now()).anahtar, z = gun().find((x) => x.anahtar === tarih) || yerel(Date.now()), dolu = Object.keys(G).length, nefes = k.s[2] > 0;
     yaz($('#g'), `<h1>${tarih === bugun ? 'Bugün nasılsın?' : z.tarih + ' nasıldın?'}</h1><div class="yuzler" role="group" aria-label="Genel durum">${HAL.map((h, i) => dugme('y:' + i, k.y === i, yuz(i, 82) + h)).join('')}</div>
     <section class="kart" style="padding-block:6px">${BOLUM.map((b, i) => `<div class="bol" role="group" aria-label="${b}"><span>${simge(i, 28, 2)}${b}</span>${DERECE.map((d, j) => dugme(`s:${i}:${j}`, k.s[i] === j, d, '', `data-d="${j}" aria-label="${b}: ${d}"`)).join('')}</div>`).join('')}</section>
     ${dugme('i', k.i, HAP + (k.i ? 'İlacımı aldım' : 'İlacımı aldım mı?'), 'ilac')}
     ${nefes ? '<section class="kart" style="background:#FFDCA8"><p>Nefes darlığın veya kuru öksürüğün varsa doktoruna danış. Nefes almak çok zorlaşırsa hemen <a href="tel:112" style="color:#14603A;font-weight:800">112</a>\'yi ara.</p></section>' : ''}
-    ${dugme('kaydet', null, 'Günümü kaydet', 'buyuk')}<p role="status" id="nt" style="text-align:center;font-weight:700;min-height:22px">${not}</p>
+    ${dugme('kaydet', null, 'Günümü kaydet', 'buyuk')}<p role="status" id="nt" style="text-align:center;font-weight:700;">${not}</p>
     <section class="kart" style="display:flex;flex-direction:column;gap:10px"><h2>Son iki hafta</h2><div class="gunler">${gun().map((x) => { const g = G[x.anahtar]; return dugme('gun:' + x.anahtar, x.anahtar === tarih, `${g ? yuz(g.y ?? 0, 34) : '<span class="bos"></span>'}${x.gun}`, '', `aria-label="${x.tarih}, ${g ? HAL[g.y] || 'kayıt var' : 'kayıt yok'}"`); }).join('')}</div>
     ${dolu ? dugme('ozet', null, 'Doktorum için özet al', 'ikinci') : ''}<p class="sub kucuk">Kayıtlar yalnızca bu telefonda kalır. Uygulamayı veya tarayıcı verisini silersen günlük de silinir.</p>
     ${dolu ? (sil ? `<div style="display:flex;flex-direction:column;gap:8px"><strong>${dolu} günün kaydı ve seçimlerin silinsin mi? Geri alınamaz.</strong><div style="display:flex;gap:8px">${dugme('vazgec', null, 'Vazgeç', 'ikinci')}${dugme('silevet', null, 'Evet, sil', 'ikinci', 'style="border-color:#B23A12;color:#9A2F0D"')}</div></div>` : dugme('sil', null, 'Bütün kayıtlarımı sil', 'duz')) : ''}</section>`);
@@ -440,7 +494,7 @@ const IPUCU = {
 };
 let yer = 'Evde';
 function korunma() {
-  ekran.innerHTML = `<div class="sayfa" style="gap:14px"><div style="display:flex;align-items:center;justify-content:space-between"><h1>Küçük önlem,<br>rahat gün</h1></div><div class="kcz" id="kz"></div><div class="yer" id="yr" role="group" aria-label="Neredesin?"></div><ul class="ipucu" id="ip"></ul><p class="kart" style="background:#DDF3C8">${KARDES}</p>
+  ekran.innerHTML = `<div class="sayfa" style="gap:14px"><div style="display:flex;align-items:center;justify-content:space-between"><h1>Küçük önlem, rahat gün</h1></div><div class="kcz" id="kz"></div><div class="yer" id="yr" role="group" aria-label="Neredesin?"></div><ul class="ipucu" id="ip"></ul><p class="kart" style="background:#DDF3C8">${KARDES}</p>
   <section class="kart" style="background:#FFDCA8"><h2 style="font-size:18px">Ne zaman doktora?</h2><p>Nefes darlığı veya kuru öksürük varsa bekleme, doktora görün.</p></section>
   <a class="ikinci" href="#alerjenlerim" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Bitkilerimi değiştir</a>
   <p class="sub kucuk">Kaynak: <a href="https://www.apotheken-umschau.de/krankheiten-symptome/allergien/heuschnupfen-allergischer-schnupfen-736707.html" target="_blank" rel="noopener">Apotheken Umschau</a>. Kendi sözlerimizle özetlendi, doktor tavsiyesi yerine geçmez. <a href="#hakkinda">Uygulama hakkında</a></p></div>`;
@@ -453,10 +507,10 @@ function hakkinda() {
   const y = V.gercek ? yerel(V.gercek.kosu) : null, yil = y ? y.yil : new Date().getFullYear();
   ekran.innerHTML = `<div class="sayfa metin"><a href="#korunma" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:800">${simge('back', 22)}Geri</a><h1>Uygulama hakkında</h1><section class="kart">
   <p>Bu uygulama ücretsizdir. Reklam, üyelik ve ticari amaç yoktur.</p>
-  <h2>Deneme sürümü</h2><p>Düşük, orta ve yüksek sınırları şimdilik örnektir, alerji uzmanı onayından geçmedi. Tahmin bir bilgisayar modelinden gelir, ölçüm değildir. Türkiye'deki isabeti henüz ölçümlerle karşılaştırılmadı.</p>
-  <h2>Günlük puan nasıl hesaplanıyor?</h2><p>İlçedeki bitkiler, o günlerde açıp açmadıkları ve günün havası bir araya gelir. Kuru ve rüzgarlı gün puanı yükseltir, yağmur ve kar düşürür. Yağmurdan sonraki ilk kuru, rüzgarlı günde puan yeniden artabilir. Puan 0-100 arasıdır, havadaki tane sayısı değildir.</p><p>"Bölge tahmini" yazan bitkinin o ilçede kaydı yoktur, payı bölgesinden hesaplanır. Çayır ve zeytinde sonuç Avrupa modeliyle iyi uyuştu; huş, kızılağaç, pelin ve ambrosiada zayıf kaldı. Gerçek günlük polen sayımıyla henüz sınanmadı. Ege Üniversitesi'nin 23-29 Mart 2026 İzmir bülteniyle karşılaştırınca servi, ısırgan ve çayırda hesabımız düşük kaldı.</p><h2>Sağlık</h2><p>Uygulama teşhis koymaz ve ilaç önermez. Kararını doktorunla ver.</p>
+  <h2>Deneme sürümü</h2><p>Düşük, orta ve yüksek sınırları ABD Ulusal Alerji Bürosu (NAB) ölçeğinden alındı: ağaçta 15, 90 ve 1500, çayırda 5, 20 ve 200, yabani otta 10, 50 ve 500 tane/m³. Bu sınırları Türkiye için bir alerji uzmanı henüz onaylamadı. Tahmin bir bilgisayar modelinden gelir, ölçüm değildir. Türkiye'deki isabeti henüz ölçümlerle karşılaştırılmadı.</p>
+  <h2>Günlük puan nasıl hesaplanıyor?</h2><p>İlçedeki bitkiler, o günlerde açıp açmadıkları ve günün havası bir araya gelir. Kuru ve rüzgarlı gün puanı yükseltir, yağmur ve kar düşürür. Yağmurdan sonraki ilk kuru, rüzgarlı günde puan yeniden artabilir. Puan 0-100 arasıdır, havadaki tane sayısı değildir.</p><p>"Bölge tahmini" yazan bitkinin o ilçede kaydı yoktur, payı bölgesinden hesaplanır. Çayır ve zeytinde sonuç Avrupa modeliyle iyi uyuştu; huş, kızılağaç, pelin ve ambrosiada zayıf kaldı. Gerçek günlük polen sayımıyla henüz sınanmadı. Ege Üniversitesi'nin 23-29 Mart 2026 İzmir bülteniyle karşılaştırınca servi, ısırgan ve çayırda hesabımız düşük kaldı.</p><p>"Nereden geldi?" bölümü puanı parçalarına ayırır. Aynı hesap rüzgar, yağmur ve sıcaklık ile nem uygun sayılarak yeniden yapılır, aradaki fark o havanın payıdır.</p><h2>Sağlık</h2><p>Uygulama teşhis koymaz ve ilaç önermez. Kararını doktorunla ver.</p>
   <h2>Gizlilik</h2><p>Bitki seçimin, şehrin ve günlüğün yalnızca bu telefonda durur, bize gönderilmez. Konumuna yalnızca sen istersen bakılır, kaydedilmez.</p>
-  <h2>Kaynaklar</h2><ul><li>Polen: Copernicus Atmosphere Monitoring Service verisi kullanılarak üretilmiştir (${yil}). Avrupa Komisyonu ve ECMWF, bu verinin kullanımından sorumlu değildir.</li><li>Rüzgar ve yağış: ECMWF açık verisi, işlenmiştir (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</li><li>Verinin sunumu: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> açık arşivi.</li><li>Polen ayları: Türkiye'deki polen ölçümleri, başta <a href="https://www.aai.org.tr/uploads/pdf_91.pdf" target="_blank" rel="noopener">Bıçakçı ve ark. 2019</a>.</li><li>Aylık harita: beş bölgedeki 54 istasyonun yıllık polen payları (<a href="https://www.aai.org.tr/uploads/pdf_91.pdf" target="_blank" rel="noopener">Bıçakçı ve Tosunoğlu 2019, Tablo I</a>) ve polen ayları. İllerin bölgelere dağılımı yaklaşıktır.</li><li>Elma, ıhlamur, okaliptüs, sedir ve funda illeri: Arıcılık Araştırma Enstitüsü, İl-İlçe Ballı ve Polenli Bitkiler kitapçığı.</li><li>İlçe hesabı: Bıçakçı ve ark. bölge payları, Türkiye Fenoloji Atlası (MGM), İl-İlçe Ballı ve Polenli Bitkiler kitapçığı, <a href="https://doi.org/10.15468/dl.kbnnz3" target="_blank" rel="noopener">GBIF bitki kayıtları</a>, ESA WorldCover 2021, Copernicus ERA5 ve ECMWF hava verisi, 19 şehrin yayımlanmış polen sayımları (dönemler için; liste <a href="https://github.com/metamorphosis01/polen-haritasi/blob/main/data/hesap/README.md" target="_blank" rel="noopener">yöntem notunda</a>).</li><li>Bitkilerin bulunduğu coğrafi bölümler: Bizimbitkiler (2013), <a href="http://www.bizimbitkiler.org.tr" target="_blank" rel="noopener">http://www.bizimbitkiler.org.tr</a>, er. tar. 24.12.2026.</li><li>İlçe sınırları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a> (ODbL).</li><li>İl ve ülke sınırları, ana yollar: Natural Earth (kamu malı). Yazı tipi: IBM Plex Sans (SIL OFL).</li></ul>
+  <h2>Kaynaklar</h2><ul><li>Polen sınırları: <a href="https://pollenandmold.stlouisco.com/html/PollenLevels.html" rel="noopener">NAB ölçeği, St. Louis County</a>.</li><li>Polen: Copernicus Atmosphere Monitoring Service verisi kullanılarak üretilmiştir (${yil}). Avrupa Komisyonu ve ECMWF, bu verinin kullanımından sorumlu değildir.</li><li>Rüzgar ve yağış: ECMWF açık verisi, işlenmiştir (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</li><li>Verinin sunumu: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> açık arşivi.</li><li>Polen ayları: Türkiye'deki polen ölçümleri, başta <a href="https://www.aai.org.tr/uploads/pdf_91.pdf" target="_blank" rel="noopener">Bıçakçı ve ark. 2019</a>.</li><li>Aylık harita: beş bölgedeki 54 istasyonun yıllık polen payları (<a href="https://www.aai.org.tr/uploads/pdf_91.pdf" target="_blank" rel="noopener">Bıçakçı ve Tosunoğlu 2019, Tablo I</a>) ve polen ayları. İllerin bölgelere dağılımı yaklaşıktır.</li><li>Elma, ıhlamur, okaliptüs, sedir ve funda illeri: Arıcılık Araştırma Enstitüsü, İl-İlçe Ballı ve Polenli Bitkiler kitapçığı.</li><li>İlçe hesabı: Bıçakçı ve ark. bölge payları, Türkiye Fenoloji Atlası (MGM), İl-İlçe Ballı ve Polenli Bitkiler kitapçığı, <a href="https://doi.org/10.15468/dl.kbnnz3" target="_blank" rel="noopener">GBIF bitki kayıtları</a>, ESA WorldCover 2021, Copernicus ERA5 ve ECMWF hava verisi, 19 şehrin yayımlanmış polen sayımları (dönemler için; liste <a href="https://github.com/metamorphosis01/polen-haritasi/blob/main/data/hesap/README.md" target="_blank" rel="noopener">yöntem notunda</a>).</li><li>Bitkilerin bulunduğu coğrafi bölümler: Bizimbitkiler (2013), <a href="http://www.bizimbitkiler.org.tr" target="_blank" rel="noopener">http://www.bizimbitkiler.org.tr</a>, er. tar. 24.12.2026.</li><li>İlçe sınırları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a> (ODbL).</li><li>İl ve ülke sınırları, ana yollar: Natural Earth (kamu malı). Yazı tipi: IBM Plex Sans (SIL OFL).</li></ul>
   ${y ? `<p class="sub kucuk" style="margin-top:10px">Son tahmin: ${y.tarih} ${y.yil}</p>` : ''}</section></div>`;
 }
 

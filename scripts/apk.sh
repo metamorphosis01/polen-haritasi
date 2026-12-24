@@ -19,9 +19,14 @@ res = r/'src/main/res'
 for d in res.glob('mipmap-*'):
     if d.name == 'mipmap-anydpi-v26': continue
     for n in ('ic_launcher.png', 'ic_launcher_round.png'): shutil.copy('site/icons/ikon-192.png', d/n)
-    shutil.copy('site/icons/ikon-maske-512.png', d/'ic_launcher_foreground.png')
+    shutil.copy('simge-android/on.png', d/'ic_launcher_foreground.png')
 for f in res.glob('drawable*/splash.png'): shutil.copy('site/icons/ikon-512.png', f)
-(res/'values/ic_launcher_background.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#8FD0E3</color></resources>\n')
+(res/'values/ic_launcher_background.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#CDE9F0</color></resources>\n')
+# Açılış penceresi: site gelene kadar beyaz ekran yerine açık mavi zemin ve papatya
+t = res/'values/styles.xml'; x = t.read_text()
+if 'windowSplashScreenBackground' not in x:
+    x = x.replace('<item name="android:background">@drawable/splash</item>', '<item name="windowSplashScreenBackground">@color/ic_launcher_background</item>\n        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>')
+    t.write_text(x)
 P
 (cd android && ./gradlew --no-daemon -q assembleRelease)
 B=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1); A=android/app/build/outputs/apk/release

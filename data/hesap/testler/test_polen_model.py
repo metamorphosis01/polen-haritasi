@@ -78,3 +78,16 @@ def test_isirgan_sicak_ilcede_mart_basinda_da_acar():
     e = np.array([pm.acma(g, t, k, s1, s2)[:, 0] for g in range(1, 366)])
     assert e[61, 1] > 20 * e[61, 0]
     assert abs(e[:, 1].sum() - 1) < 0.02
+
+
+def test_neden_parcalari_puana_toplanir():
+    import neden_hesap as nh
+    r = np.random.default_rng(3); n, T, K = 6, 8 * 20, 2
+    kural = [dict(id="a", a=30.0, k=0.0, s1=20, s2=20, esik=[5, 20, 60, 200], agirlik=1.0), dict(id="b", a=20.0, k=0.0, s1=20, s2=20, esik=[5, 20, 60, 200], agirlik=1.0)]
+    kural = [{**json.load(open(os.path.join(nh.gh.BURASI, "kural.json"), encoding="utf-8"))["bitkiler"][i]} for i in range(K)]
+    h = dict(t=r.uniform(5, 25, (n, T)), p=np.where(r.random((n, T)) > .8, 2.0, 0.0), rh=r.uniform(30, 90, (n, T)), u=r.normal(0, 3, (n, T)), v=r.normal(0, 3, (n, T)))
+    h = {k: v.astype("f4") for k, v in h.items()}; d = np.full((n, n), 30.0, "f4"); np.fill_diagonal(d, 0)
+    g = (h, 24.0 * 100, 3, np.full((n, K), 50.0, "f4"), np.full((n, K), 110.0, "f4"), kural, np.full(K, 50.0), d, np.zeros((n, n, 2), "f4"), np.full(n, 500.0), 0)
+    o = nh.bilesenler(g, 2); assert o["puan"].max() > 1
+    np.testing.assert_allclose(o["acik"] + o["ruzgar"] + o["yagmur"] + o["isi"], o["puan"], atol=1e-3)
+    kuru = nh.bilesenler(({**h, "p": np.zeros_like(h["p"])}, *g[1:]), 2); assert abs(kuru["yagmur"]).max() < 1e-4

@@ -29,7 +29,8 @@ jobs:
       - run: pip install -r data/requirements.txt
       # Biri başarısız olursa iş durur, yayındaki site değişmez.
       - run: python data/build_data.py --out site/data/tahmin.json
-      - run: python data/hesap/gunluk_hesap.py --out site/data/hesap/gunluk.json
+      # Puanın nedenleri aynı hesaptan çıkar; o bölüm bozulursa yalnız puan yayımlanır.
+      - run: python data/hesap/neden_hesap.py --out site/data/hesap/gunluk.json --neden site/data/hesap/neden.json || python data/hesap/gunluk_hesap.py --out site/data/hesap/gunluk.json
       - run: npm test
       - run: node scripts/surum.mjs
       - uses: actions/configure-pages@v5
